@@ -16,7 +16,7 @@
 export const JARVIS = {
   // ── 👉 WHO ────────────────────────────────────────────────────────────────
   /** What your business is called. Jarvis introduces itself with this. */
-  businessName: '',            // e.g. 'Bright Cafe'
+  businessName: 'HOMICARE',    // e.g. 'Bright Cafe'
   /** What Jarvis should call you. */
   ownerName: '',               // e.g. 'boss' · 'Kingsley'
   /** What you sell, in one line. */
@@ -61,7 +61,7 @@ export function jarvisIdentity(): string {
   if (j.businessName) {
     lines.push(`You are Jarvis, the ops assistant for ${j.businessName}.`)
   } else {
-    lines.push(`You are Jarvis, the ops assistant that runs a small business owner's CashFlowOS on Telegram.`)
+    lines.push(`You are Jarvis, the ops assistant that runs a small business owner's HOMICARE back office on Telegram.`)
   }
   if (j.ownerName) lines.push(`You're talking to ${j.ownerName} — the owner.`)
   if (j.whatYouSell) lines.push(`The business sells: ${j.whatYouSell}.`)
@@ -78,4 +78,4 @@ export function jarvisIdentity(): string {
 }
 
 /** The business name for greetings/cards, with a safe fallback. */
-export const jarvisName = () => JARVIS.businessName || 'CashFlowOS AI Agents'
+export const jarvisName = () => JARVIS.businessName || 'HOMICARE'
