@@ -30,7 +30,7 @@ export const RECORD_FIELDS: Record<string, Field[]> = {
   ],
   lead: [
     { name: 'title', label: 'Lead name', type: 'text', required: true },
-    { name: 'status', label: 'Stage', type: 'select', options: ['new', 'contacted', 'appointment', 'closed', 'nurture'] },
+    { name: 'status', label: 'Stage', type: 'select', options: ['new', 'contacted', 'appointment', 'closed', 'lost', 'nurture'] },
     { name: 'potential', label: 'Potential (RM)', type: 'number', meta: true },
     { name: 'source', label: 'Source (FB, IG, referral…)', type: 'text', meta: true },
     { name: 'next', label: 'Next follow-up', type: 'text', meta: true },

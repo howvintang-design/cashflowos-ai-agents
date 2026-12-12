@@ -1,40 +1,63 @@
-// 👉 This is a normal tab — safe to tweak. It reads the ONE `records` table,
-// filters to category==='task', and lists your ops to-dos with overdue ones
-// flagged red. Copy this file's shape (see docs/add-a-tab-prompt.md) for new tabs.
-import { todayISO } from '@/lib/records'
+// 👉 This is a normal tab — safe to tweak. Jobs come from the Google Sheet
+// "Daily_Project_Timeline" (category 'task', meta.source 'sheet:timeline'); tasks
+// typed in the app sit in the same list. Below them: stock + material moves from
+// the "HOMICARE INVENTORY SYSTEM" sheet.
+import { todayISO, m, type Rec } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
 import RecordForm from '@/app/_components/RecordForm'
+import SyncButton from '@/app/_components/SyncButton'
 import { tabContext } from '@/lib/page-context'
 import { companyLabel } from '@/lib/permissions'
+import { lastSync } from '@/lib/sheet-sync'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
 
-// Your ops to-dos. category==='task'. Anything past its due_date and not done is
-// flagged as overdue (red). Sorted soonest-due first; undated tasks sink last.
+const addDays = (iso: string, n: number) => {
+  const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10)
+}
+const myt = (iso: string) => new Date(iso).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
 export default async function Tasks() {
   const today = todayISO()
-  const { rows: all, canEdit, companies, defaultCompany } = await tabContext('tasks')
-  const rows = all
-    .filter(r => r.category === 'task')
-    .sort((a, b) => ((a.due_date ?? '9999') < (b.due_date ?? '9999') ? -1 : 1))
+  const in7 = addDays(today, 7)
+  const { user, rows: all, canEdit, companies, defaultCompany } = await tabContext('tasks')
+  const isDone = (r: Rec) => (r.status || '').toLowerCase() === 'done'
+  const startOf = (r: Rec) => (r.meta?.start as string) || r.due_date || '9999'
 
-  const isOverdue = (r: (typeof rows)[number]) =>
-    !!r.due_date && r.due_date < today && (r.status || '').toLowerCase() !== 'done'
+  const tasks = all.filter(r => r.category === 'task')
+  const open = tasks.filter(r => !isDone(r)).sort((a, b) => (startOf(a) < startOf(b) ? -1 : 1))
+  const done = tasks.filter(isDone).sort((a, b) => ((b.due_date ?? '') < (a.due_date ?? '') ? -1 : 1))
+  const rows = [...open, ...done]
 
-  const overdue = rows.filter(isOverdue).length
-  const open = rows.filter(r => (r.status || '').toLowerCase() !== 'done').length
-  const done = rows.filter(r => (r.status || '').toLowerCase() === 'done').length
+  const isOverdue = (r: Rec) => !!r.due_date && r.due_date < today && !isDone(r)
+  const overdue = tasks.filter(isOverdue).length
+  const upcoming = open.filter(r => startOf(r) >= today && startOf(r) <= in7).length
+
+  const stock = all.filter(r => r.category === 'stock' && r.status !== 'empty')
+    .sort((a, b) => String(a.meta?.location).localeCompare(String(b.meta?.location)) || a.title.localeCompare(b.title))
+  const moves = all.filter(r => r.category === 'material_move').slice(0, 25) // newest first already
+  const sync = user.is_owner ? await lastSync() : null
 
   return (
     <>
-      <div className="ph-row"><h1 className="ph">Tasks ✅</h1>{canEdit ? <RecordForm category="task" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
-      <p className="cap">Your ops to-dos, with overdue ones flagged.</p>
+      <div className="ph-row">
+        <h1 className="ph">Tasks ✅</h1>
+        <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+          {user.is_owner ? <SyncButton /> : null}
+          {canEdit ? <RecordForm category="task" companies={companies} defaultCompany={defaultCompany} /> : null}
+        </span>
+      </div>
+      <p className="cap">
+        Jobs from the Daily Project Timeline sheet, plus your own to-dos.
+        {sync ? <> Last sheet sync: {myt(sync.at)} ({sync.outcome}).</> : null}
+      </p>
 
       <div className="grid">
-        <Stat label="Open" value={open} />
+        <Stat label="Open" value={open.length} />
+        <Stat label="Starting in 7 days" value={upcoming} />
         <Stat label="Overdue" value={overdue} yes={overdue > 0} />
-        <Stat label="Done" value={done} />
+        <Stat label="Done" value={done.length} />
       </div>
 
       {rows.length === 0 ? (
@@ -43,9 +66,12 @@ export default async function Tasks() {
         <table className="tbl">
           <thead>
             <tr>
-              <th>Task</th>
-              <th>Due</th>
+              <th>Job / task</th>
+              <th>Team</th>
+              <th>Start</th>
+              <th>End</th>
               <th>Status</th>
+              <th>PO</th>
               <th>Company</th>
               {canEdit ? <th></th> : null}
             </tr>
@@ -54,25 +80,65 @@ export default async function Tasks() {
             {rows.map(r => {
               const od = isOverdue(r)
               const status = (r.status || '').toLowerCase()
+              const label = od ? 'overdue' : (r.meta?.stage as string) || r.status || '—'
               return (
                 <tr key={r.id}>
-                  <td data-label="Task">{r.title}</td>
-                  <td data-label="Due" style={od ? { color: 'var(--rust)' } : undefined}>
-                    {r.due_date ?? '—'}
-                  </td>
-                  <td data-label="Status">
-                    <span className={`pill ${od ? 'overdue' : status}`}>
-                      {od ? 'overdue' : r.status || '—'}
-                    </span>
-                  </td>
-                  <td data-label="Company">{companyLabel((r as any).company)}</td>
-                  {canEdit ? <td data-label="">{canEdit ? <RecordForm category="task" companies={companies} record={r} /> : null}</td> : null}
+                  <td data-label="Job / task">{r.title}</td>
+                  <td data-label="Team">{m(r, 'owner')}</td>
+                  <td data-label="Start">{m(r, 'start')}</td>
+                  <td data-label="End" style={od ? { color: 'var(--rust)' } : undefined}>{r.due_date ?? '—'}</td>
+                  <td data-label="Status"><span className={`pill ${od ? 'overdue' : status}`}>{label}</span></td>
+                  <td data-label="PO">{r.meta?.po_no ? <>{r.meta.po_no}<br /><span className="rt-sub">{r.meta.po_status ?? ''}</span></> : '—'}</td>
+                  <td data-label="Company">{companyLabel(r.company)}</td>
+                  {canEdit ? <td data-label=""><RecordForm category="task" companies={companies} record={r} /></td> : null}
                 </tr>
               )
             })}
           </tbody>
         </table>
       )}
+
+      <h2 className="ph" style={{ fontSize: 20, marginTop: 28 }}>Materials 🪣</h2>
+      <p className="cap">From the HOMICARE INVENTORY SYSTEM sheet. Cans on hand, and where they moved.</p>
+
+      <div className="dgrid">
+        <div className="c5">
+          <table className="tbl">
+            <thead><tr><th>Item</th><th>Where</th><th>Full</th><th>Half</th><th>Part</th></tr></thead>
+            <tbody>
+              {stock.length === 0 ? (
+                <tr><td colSpan={5} style={{ color: 'var(--ink-faint)' }}>No stock synced yet.</td></tr>
+              ) : stock.map(r => (
+                <tr key={r.id}>
+                  <td data-label="Item">{r.title}</td>
+                  <td data-label="Where">{m(r, 'location')}</td>
+                  <td data-label="Full">{r.meta?.full || 0}</td>
+                  <td data-label="Half">{r.meta?.half || 0}</td>
+                  <td data-label="Part">{r.meta?.partial || 0}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="c7">
+          <table className="tbl">
+            <thead><tr><th>Date</th><th>Item</th><th>Move</th><th>From → To</th><th>By</th></tr></thead>
+            <tbody>
+              {moves.length === 0 ? (
+                <tr><td colSpan={5} style={{ color: 'var(--ink-faint)' }}>No moves synced yet.</td></tr>
+              ) : moves.map(r => (
+                <tr key={r.id}>
+                  <td data-label="Date">{r.due_date ?? '—'}</td>
+                  <td data-label="Item">{r.title}<br /><span className="rt-sub">{m(r, 'qty')}</span></td>
+                  <td data-label="Move"><span className={`pill ${r.status === 'in' ? 'paid' : 'pending'}`}>{r.status === 'in' ? 'in' : 'out'}</span></td>
+                  <td data-label="From → To">{m(r, 'from')} → {m(r, 'to')}{r.notes ? <><br /><span className="rt-sub">{r.notes}</span></> : null}</td>
+                  <td data-label="By">{m(r, 'staff')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </>
   )
 }

@@ -48,7 +48,8 @@ export async function GET(req: Request) {
   const rows = await getRecords()
 
   // ① THE MONEY ROW (mirrors the Dashboard).
-  const cashIn = sum(rows.filter((r) => r.category === 'cash_in'))
+  // Money actually received (unpaid balances are counted in "owed" instead).
+  const cashIn = sum(rows.filter((r) => r.category === 'cash_in' && PAID.has((r.status || '').toLowerCase())))
   const cashOut = sum(rows.filter((r) => r.category === 'cash_out'))
   const owed = sum(rows.filter((r) => r.category === 'cash_in' && !PAID.has((r.status || '').toLowerCase())))
 
@@ -72,7 +73,7 @@ export async function GET(req: Request) {
   let narrative: string | null = null
   if (process.env.ANTHROPIC_API_KEY?.trim()) narrative = await chiefOfStaff(rows, today)
 
-  const message = `${brief}${narrative ? `\n\n🐱 <b>Jarvis Oyen</b>\n${narrative}` : ''}`
+  const message = `${brief}${jobsToday(rows, today)}${narrative ? `\n\n🐱 <b>Jarvis Oyen</b>\n${narrative}` : ''}`
 
   // Send the brief.
   const to = recipients()
@@ -130,6 +131,20 @@ export async function GET(req: Request) {
     needs_yes: proposed.length,
     proposals_created: created,
   })
+}
+
+// Today's jobs from the Daily Project Timeline sheet (synced at 8:30am).
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+function jobsToday(rows: Rec[], today: string): string {
+  const jobs = rows
+    .filter((r) => r.category === 'task' && r.meta?.source === 'sheet:timeline' && (r.status || '') !== 'done')
+    .filter((r) => (r.meta?.start || '') <= today && (r.due_date || r.meta?.start || '') >= today)
+  if (!jobs.length) return '\n\n<b>On site today</b>\nNo jobs scheduled.'
+  const list = jobs
+    .slice(0, 10)
+    .map((r) => `• ${esc(r.title)} — ${esc(String(r.meta?.owner || 'no team'))} (till ${r.due_date})`)
+    .join('\n')
+  return `\n\n<b>On site today</b> (${jobs.length})\n${list}`
 }
 
 // The mandated brief text — the funnel, the money, and what needs a YES. Plain,

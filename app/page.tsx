@@ -21,7 +21,8 @@ async function proposedCount(): Promise<number> {
 
 const WAITING = ['waiting', 'overdue', 'unpaid', 'pending']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const dayOf = (r: Rec) => (r.due_date || r.created_at || '').slice(0, 10)
+// Sheet-synced rows with no date stay out of the monthly chart (their created_at is just the sync time).
+const dayOf = (r: Rec) => (r.due_date || (r.meta?.sync_key ? '' : r.created_at) || '').slice(0, 10)
 
 // Last 6 months (Malaysia time), cash in vs cash out, by each record's date.
 function monthly(rows: Rec[]): MonthPoint[] {
@@ -34,7 +35,8 @@ function monthly(rows: Rec[]): MonthPoint[] {
   for (const r of rows) {
     const m = out.find(o => dayOf(r).startsWith(o.key))
     if (!m) continue
-    if (r.category === 'cash_in') m.cashIn += Number(r.amount || 0)
+    // Only money actually received counts — unpaid balances are in "Who owes me".
+    if (r.category === 'cash_in' && !WAITING.includes((r.status || '').toLowerCase())) m.cashIn += Number(r.amount || 0)
     if (r.category === 'cash_out') m.cashOut += Number(r.amount || 0)
   }
   return out.map(({ label, cashIn, cashOut }) => ({ label, cashIn, cashOut }))
@@ -63,18 +65,34 @@ export default async function Dashboard() {
       .filter(r => r.category === cat && (!statuses || statuses.includes((r.status || '').toLowerCase())))
       .reduce((s, r) => s + Number(r.amount || 0), 0)
 
-  const cashIn = sum('cash_in')
+  const cashIn = rows
+    .filter(r => r.category === 'cash_in' && !WAITING.includes((r.status || '').toLowerCase()))
+    .reduce((s, r) => s + Number(r.amount || 0), 0)
   const cashOut = sum('cash_out')
   const net = cashIn - cashOut
   const owed = sum('cash_in', WAITING)
   const owedCount = rows.filter(r => r.category === 'cash_in' && WAITING.includes((r.status || '').toLowerCase())).length
   const customers = rows.filter(r => r.category === 'customer').length
-  const leadTotal = funnel.leads + funnel.appointments + funnel.closed + funnel.nurture
+  const leadTotal = rows.filter(r => r.category === 'lead').length
   const closeRate = leadTotal ? Math.round((funnel.closed / leadTotal) * 100) : 0
 
   const months = monthly(rows)
   const thisMonth = months[months.length - 1]
-  const recent = rows.filter(r => r.category === 'cash_in' || r.category === 'cash_out').slice(0, 6)
+  const recent = rows
+    .filter(r => r.category === 'cash_in' || r.category === 'cash_out')
+    .sort((a, b) => (dayOf(b) < dayOf(a) ? -1 : dayOf(b) > dayOf(a) ? 1 : 0))
+    .slice(0, 6)
+
+  // Jobs starting in the next 7 days (from the Daily Project Timeline sheet), plus ones on site today.
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
+  const in7 = new Date(Date.parse(today + 'T00:00:00Z') + 7 * 86400000).toISOString().slice(0, 10)
+  const jobs = can(user, 'tasks')
+    ? rows
+        .filter(r => r.category === 'task' && (r.status || '').toLowerCase() !== 'done')
+        .map(r => ({ r, start: (r.meta?.start as string) || r.due_date || '', end: r.due_date || '' }))
+        .filter(j => j.start && ((j.start >= today && j.start <= in7) || (j.start < today && j.end >= today)))
+        .sort((a, b) => (a.start < b.start ? -1 : 1))
+    : null
 
   const link = (tab: Parameters<typeof can>[1], href: string) => (can(user, tab) ? href : undefined)
   const first = user.display_name.split(' ')[0]
@@ -165,6 +183,30 @@ export default async function Dashboard() {
           </div>
         </div>
       </div>
+
+      {jobs ? (
+        <div className="card" style={{ marginBottom: 22 }}>
+          <div className="card-h"><h2>Upcoming jobs</h2><span className="sub">Next 7 days · {jobs.length} job{jobs.length === 1 ? '' : 's'}</span></div>
+          {jobs.length === 0 ? (
+            <p className="l">No jobs starting in the next 7 days.</p>
+          ) : (
+            <table className="tbl" style={{ boxShadow: 'none' }}>
+              <thead><tr><th>Start</th><th>Job / site</th><th>Team</th><th>End</th></tr></thead>
+              <tbody>
+                {jobs.slice(0, 10).map(({ r, start, end }) => (
+                  <tr key={r.id}>
+                    <td data-label="Start">{start < today ? <span className="pill open">on site now</span> : start}</td>
+                    <td data-label="Job / site">{r.title}</td>
+                    <td data-label="Team">{(r.meta?.owner as string) || <span style={{ color: 'var(--rust)' }}>no team</span>}</td>
+                    <td data-label="End">{end || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {jobs.length > 10 ? <Link href="/tasks" className="linkbtn">See all in Tasks</Link> : null}
+        </div>
+      ) : null}
 
       {/* Row 3 — recent money + lead funnel */}
       <div className="dgrid">

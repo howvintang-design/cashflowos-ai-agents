@@ -34,6 +34,9 @@ export async function saveRecordAction(form: FormData): Promise<SaveResult> {
     if (!existing || existing.category !== category || !recordVisibleTo(u, existing.company ?? null)) {
       return { ok: false, error: 'That record is not available to you.' }
     }
+    if (existing.meta?.sync_key) {
+      return { ok: false, error: 'This row comes from Google Sheets. Change it in the sheet instead.' }
+    }
     meta = existing.meta ?? {}
   }
 

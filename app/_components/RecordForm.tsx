@@ -45,7 +45,9 @@ export default function RecordForm({ category, companies, record, defaultCompany
 
   return (
     <>
-      {record
+      {record?.meta?.sync_key
+        ? <span className="rt-sub" title="This row comes from Google Sheets. Change it in the sheet; the app updates every morning.">Sheet</span>
+        : record
         ? <button type="button" className="linkbtn" onClick={() => setOpen(true)}>Edit</button>
         : <button type="button" className="btn" onClick={() => setOpen(true)}>{addLabel}</button>}
       {open && (
