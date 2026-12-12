@@ -1,7 +1,7 @@
--- 8:00am Malaysia (00:00 UTC) materials brief → Telegram.
--- Supabase pg_cron fires on the minute; pg_net calls the Vercel route.
--- Before running: replace PASTE_CRON_SECRET_HERE with the CRON_SECRET value
--- (same as in Vercel / your local .env). Don't commit the real value.
+-- OPTIONAL (not set up). Only needed for an exact 8:00 delivery.
+-- Today the 8am brief runs from Vercel Cron (vercel.json, 00:00 UTC, lands 8:00-8:59 MYT).
+-- If you ever run this, remove the brief-8am entry from vercel.json or you get two briefs.
+-- Replace PASTE_CRON_SECRET_HERE with CRON_SECRET before running. Never commit the real value.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;

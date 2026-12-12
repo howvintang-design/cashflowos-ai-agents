@@ -4,7 +4,7 @@ import { syncSheets } from '@/lib/sheet-sync'
 import { logRun } from '@/lib/runs'
 
 // 8:00am Malaysia materials brief → Telegram.
-// Triggered by Supabase pg_cron at 00:00 UTC (exact to the minute, runs in the
+// Triggered by Vercel Cron at 00:00 UTC (lands 8:00-8:59 MYT on Hobby; runs in the
 // cloud even when the laptop is off). Steps: refresh the Google Sheets, then send
 // yesterday's material moves + items running low in the store.
 // Same fail-closed Bearer check as the other cron routes (CRON_SECRET).
