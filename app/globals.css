@@ -288,3 +288,71 @@ code {
 
 /* HOMICARE wordmark in the sidebar + login card */
 .brand .brand-logo { height: 22px; width: auto; display: block; }
+
+/* ============================================================
+   Staff logins · Admin · Add/Edit forms
+   ============================================================ */
+.mt8 { margin-top: 8px; }
+.faint { color: var(--ink-faint); }
+.login-ok { color: #2E5A40; font-size: 13px; margin: 10px 0 0; line-height: 1.5; }
+.login-links { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 14px; }
+.linkbtn { background: none; border: none; padding: 0; color: var(--clay-deep); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.linkbtn.faint { color: var(--ink-faint); font-weight: 500; }
+.btn.sm { padding: 6px 11px; font-size: 13px; }
+
+.avatar { border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; color: #fff; font-weight: 700; flex-shrink: 0; box-shadow: 0 0 0 3px var(--card), 0 2px 8px rgba(33,28,22,.12); }
+
+/* Sidebar: me + company switcher */
+.me { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.me-link { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink); min-width: 0; }
+.me-name { font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+.me-name small { display: block; font-weight: 500; color: var(--ink-faint); font-size: 11px; }
+.coswitch { display: flex; background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-pill); padding: 3px; margin: 4px 0 14px; }
+.coswitch button { flex: 1; border: none; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-soft); padding: 5px 8px; border-radius: var(--r-pill); cursor: pointer; }
+.coswitch button.on { background: #45D9DD; color: #0F3E40; }
+.mobile-only { display: none; }
+@media (max-width: 768px) { .mobile-only { display: block; } .mobile-only .coswitch { margin: 0 0 14px; } }
+
+/* Page heading with an Add button */
+.ph-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Add / Edit pop-up */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(33,28,22,.38); display: grid; place-items: center; padding: 16px; z-index: 60; }
+.modal { width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; background: var(--card); border-radius: var(--r-20); padding: 20px; box-shadow: 0 20px 60px rgba(33,28,22,.25); }
+.modal-title { font-size: 17px; font-weight: 700; margin: 0 0 12px; }
+.fld { display: block; margin-top: 10px; }
+.fld > span { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-bottom: 4px; }
+.fld .login-input { padding: 9px 11px; font-size: 14px; font-family: inherit; }
+textarea.login-input { resize: vertical; }
+
+/* Admin cards (JA Users style) */
+.ugrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.ucard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-20); padding: 20px 16px 16px; box-shadow: 0 4px 18px rgba(33,28,22,.05); }
+.ucard.pending { border-color: #FFA904; box-shadow: 0 0 0 3px rgba(255,169,4,.15); }
+.ucard.disabled { opacity: .65; }
+.ucard-top { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.ucard-name { font-size: 16px; font-weight: 700; margin: 12px 0 0; }
+.ucard-user { font-size: 13px; color: var(--ink-faint); margin: 2px 0 8px; }
+.ucard-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.ucard-meta { font-size: 12px; color: var(--ink-soft); margin: 8px 0 0; }
+.ucard-meta.faint { color: var(--ink-faint); margin-top: 2px; }
+.ucard-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ucard-edit { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--r-pill); background: var(--paper-2); color: var(--ink-soft); }
+.chip.edit { background: rgba(75,122,90,.16); color: #2E5A40; }
+.chip.view { background: rgba(90,140,190,.16); color: #2C5E8A; }
+.chip.tick { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.chip.tick.on { background: rgba(69,217,221,.25); color: #0F3E40; }
+.permtbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.permtbl th { font-size: 11px; color: var(--ink-faint); font-weight: 600; padding: 2px 4px; }
+.permtbl td { padding: 4px; border-top: 1px solid var(--line); }
+.permtbl td:not(:first-child), .permtbl th { text-align: center; }
+.permtbl small { color: var(--ink-faint); }
+code.temp { font-size: 15px; font-weight: 700; letter-spacing: .5px; user-select: all; }
+
+/* My account */
+.acct-head { display: flex; align-items: center; gap: 16px; }
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.acct-grid .agent-card { margin-bottom: 0; }

@@ -1,14 +1,9 @@
-// Shown when a tab has no records yet (server component — no secrets here).
-// Pass a `label` to make the message specific to the tab, or leave it for the
-// default "wire your database" nudge.
+// Shown when a tab has nothing to list (for this person's companies / the company switcher).
+// Database set-up problems are shown separately by the ConnStatus banner.
 export default function Empty({ label }: { label?: string }) {
   return (
     <div className="empty">
-      {label ? (
-        <>Nothing here yet{label ? ` — no ${label} to show.` : '.'}<br /></>
-      ) : null}
-      No records yet — run the SQL from <code>supabase/schema.sql</code> in your Supabase
-      SQL editor (the O step), wire your <code>.env</code> (the E step), then refresh.
+      Nothing here yet{label ? ` — no ${label} to show.` : '.'}
     </div>
   )
 }

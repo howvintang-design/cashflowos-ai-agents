@@ -2,14 +2,17 @@
 // files for you. Safe to edit the columns/labels. It reads the ONE `records`
 // table, filtered to category='cash_out'. Rows with meta.auto_filed = the Vault
 // agent filed them on autopilot (🟢) — we badge those so you can spot them.
-import { getRecords, rm, m, todayISO } from '@/lib/records'
+import { rm, m, todayISO } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
+import RecordForm from '@/app/_components/RecordForm'
+import { tabContext } from '@/lib/page-context'
+import { companyLabel } from '@/lib/permissions'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CashOut() {
-  const all = await getRecords()
+  const { rows: all, canEdit, companies, defaultCompany } = await tabContext('cash-out')
   const rows = all.filter(r => r.category === 'cash_out')
 
   const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0)
@@ -26,7 +29,7 @@ export default async function CashOut() {
 
   return (
     <>
-      <h1 className="ph">Cash Out 🧾</h1>
+      <div className="ph-row"><h1 className="ph">Cash Out 🧾</h1>{canEdit ? <RecordForm category="cash_out" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Money going out — including receipts your robot files for you.</p>
 
       <div className="grid">
@@ -48,6 +51,8 @@ export default async function CashOut() {
               <th>Status</th>
               <th>Date</th>
               <th>Amount</th>
+              <th>Company</th>
+              {canEdit ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -65,7 +70,9 @@ export default async function CashOut() {
                 </td>
                 <td data-label="Date">{r.due_date || '—'}</td>
                 <td data-label="Amount">{rm(r.amount)}</td>
-              </tr>
+                <td data-label="Company">{companyLabel((r as any).company)}</td>
+                  {canEdit ? <td data-label="">{canEdit ? <RecordForm category="cash_out" companies={companies} record={r} /> : null}</td> : null}
+                </tr>
             ))}
           </tbody>
         </table>

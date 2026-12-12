@@ -1,8 +1,11 @@
 // 👉 This is a normal tab — safe to tweak. It reads the ONE `records` table,
 // filters to category==='content', and shows your marketing calendar. Copy this
 // file's shape (see docs/add-a-tab-prompt.md) when you add your own tab.
-import { getRecords, m } from '@/lib/records'
+import { m } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
+import RecordForm from '@/app/_components/RecordForm'
+import { tabContext } from '@/lib/page-context'
+import { companyLabel } from '@/lib/permissions'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +14,7 @@ export const dynamic = 'force-dynamic'
 // all live here — the kind is in `meta.format`, the channel in `meta.platform`.
 // A content item moves draft → scheduled → posted (its `status`).
 export default async function Content() {
-  const all = await getRecords()
+  const { rows: all, canEdit, companies, defaultCompany } = await tabContext('content')
   const rows = all
     .filter(r => r.category === 'content')
     // Soonest date first; undated rows sink to the bottom.
@@ -21,7 +24,7 @@ export default async function Content() {
 
   return (
     <>
-      <h1 className="ph">Content 📣</h1>
+      <div className="ph-row"><h1 className="ph">Content 📣</h1>{canEdit ? <RecordForm category="content" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Your marketing calendar — posts, reels, carousels & ads.</p>
 
       <div className="grid">
@@ -42,6 +45,8 @@ export default async function Content() {
               <th>Status</th>
               <th>Date</th>
               <th>Views</th>
+              <th>Company</th>
+              {canEdit ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -59,6 +64,8 @@ export default async function Content() {
                   <td data-label="Views">
                     {r.meta?.views != null ? Number(r.meta.views).toLocaleString('en-MY') : '—'}
                   </td>
+                  <td data-label="Company">{companyLabel((r as any).company)}</td>
+                  {canEdit ? <td data-label="">{canEdit ? <RecordForm category="content" companies={companies} record={r} /> : null}</td> : null}
                 </tr>
               )
             })}

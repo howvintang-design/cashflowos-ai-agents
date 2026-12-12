@@ -1,5 +1,8 @@
-import { getRecords, m, rm, type Rec } from '@/lib/records'
+import { m, rm, type Rec } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
+import RecordForm from '@/app/_components/RecordForm'
+import { tabContext } from '@/lib/page-context'
+import { companyLabel } from '@/lib/permissions'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +18,7 @@ function owes(r: Rec): number {
 }
 
 export default async function Customers() {
-  const rows = await getRecords()
+  const { rows: rows, canEdit, companies, defaultCompany } = await tabContext('customers')
   const customers = rows.filter(r => r.category === 'customer')
 
   // Sort the ones who owe money to the top — that's what needs a nudge.
@@ -23,7 +26,7 @@ export default async function Customers() {
 
   return (
     <>
-      <h1 className="ph">Customers 🤝</h1>
+      <div className="ph-row"><h1 className="ph">Customers 🤝</h1>{canEdit ? <RecordForm category="customer" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Who's bought — what they owe, last touch, next action.</p>
 
       {customers.length === 0 ? (
@@ -36,6 +39,8 @@ export default async function Customers() {
               <th>Owes</th>
               <th>Last touch</th>
               <th>Next action</th>
+              <th>Company</th>
+              {canEdit ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -53,6 +58,8 @@ export default async function Customers() {
                   </td>
                   <td data-label="Last touch">{m(r, 'last_touch')}</td>
                   <td data-label="Next action">{m(r, 'next')}</td>
+                  <td data-label="Company">{companyLabel((r as any).company)}</td>
+                  {canEdit ? <td data-label="">{canEdit ? <RecordForm category="customer" companies={companies} record={r} /> : null}</td> : null}
                 </tr>
               )
             })}

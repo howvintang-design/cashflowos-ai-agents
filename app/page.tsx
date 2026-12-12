@@ -1,4 +1,6 @@
 import { getRecords, getFunnel, rm } from '@/lib/records'
+import { getVisibleRecords, requireTab } from '@/lib/auth'
+import { can } from '@/lib/permissions'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 import FunnelBar from '@/app/_components/FunnelBar'
 import Stat from '@/app/_components/Stat'
@@ -18,7 +20,9 @@ async function proposedCount(): Promise<number> {
 }
 
 export default async function Dashboard() {
-  const [rows, waiting] = await Promise.all([getRecords(), proposedCount()])
+  const user = await requireTab('dashboard')
+  const [all, waiting] = await Promise.all([getRecords(), can(user, 'approvals') ? proposedCount() : Promise.resolve(0)])
+  const rows = await getVisibleRecords(all)
   const funnel = getFunnel(rows)
 
   // ── The Money row ───────────────────────────────────────────────
@@ -48,7 +52,7 @@ export default async function Dashboard() {
         <Stat label="Cash Out" value={rm(cashOut)} />
         <Stat label="Net" value={rm(net)} />
         <Stat label="Who Owes Me" value={rm(owed)} />
-        <Stat label="🙋 Needs your YES" value={waiting} yes={waiting > 0} href="/approvals" />
+        {can(user, 'approvals') ? <Stat label="🙋 Needs your YES" value={waiting} yes={waiting > 0} href="/approvals" /> : null}
       </div>
     </>
   )

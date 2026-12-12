@@ -1,8 +1,11 @@
 // 👉 This is your Cash In tab — money coming IN. Safe to edit the columns/labels.
 // It reads the ONE `records` table, filtered to category='cash_in'. Copy this file's
 // shape when you add your own money tab.
-import { getRecords, rm, m, todayISO } from '@/lib/records'
+import { rm, m, todayISO } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
+import RecordForm from '@/app/_components/RecordForm'
+import { tabContext } from '@/lib/page-context'
+import { companyLabel } from '@/lib/permissions'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +15,7 @@ export const dynamic = 'force-dynamic'
 const WAITING = ['waiting', 'unpaid', 'overdue', 'pending']
 
 export default async function CashIn() {
-  const all = await getRecords()
+  const { rows: all, canEdit, companies, defaultCompany } = await tabContext('cash-in')
   const rows = all.filter(r => r.category === 'cash_in')
 
   const isWaiting = (r: (typeof rows)[number]) => WAITING.includes((r.status || '').toLowerCase())
@@ -29,7 +32,7 @@ export default async function CashIn() {
 
   return (
     <>
-      <h1 className="ph">Cash In 💰</h1>
+      <div className="ph-row"><h1 className="ph">Cash In 💰</h1>{canEdit ? <RecordForm category="cash_in" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Money coming in — paid vs waiting.</p>
 
       <div className="grid">
@@ -51,6 +54,8 @@ export default async function CashIn() {
               <th>Status</th>
               <th>Due</th>
               <th>Amount</th>
+              <th>Company</th>
+              {canEdit ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -68,6 +73,8 @@ export default async function CashIn() {
                   </td>
                   <td data-label="Due">{r.due_date || '—'}</td>
                   <td data-label="Amount">{rm(r.amount)}</td>
+                  <td data-label="Company">{companyLabel((r as any).company)}</td>
+                  {canEdit ? <td data-label="">{canEdit ? <RecordForm category="cash_in" companies={companies} record={r} /> : null}</td> : null}
                 </tr>
               )
             })}

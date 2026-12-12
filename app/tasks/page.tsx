@@ -1,8 +1,11 @@
 // 👉 This is a normal tab — safe to tweak. It reads the ONE `records` table,
 // filters to category==='task', and lists your ops to-dos with overdue ones
 // flagged red. Copy this file's shape (see docs/add-a-tab-prompt.md) for new tabs.
-import { getRecords, todayISO } from '@/lib/records'
+import { todayISO } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
+import RecordForm from '@/app/_components/RecordForm'
+import { tabContext } from '@/lib/page-context'
+import { companyLabel } from '@/lib/permissions'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +14,7 @@ export const dynamic = 'force-dynamic'
 // flagged as overdue (red). Sorted soonest-due first; undated tasks sink last.
 export default async function Tasks() {
   const today = todayISO()
-  const all = await getRecords()
+  const { rows: all, canEdit, companies, defaultCompany } = await tabContext('tasks')
   const rows = all
     .filter(r => r.category === 'task')
     .sort((a, b) => ((a.due_date ?? '9999') < (b.due_date ?? '9999') ? -1 : 1))
@@ -25,7 +28,7 @@ export default async function Tasks() {
 
   return (
     <>
-      <h1 className="ph">Tasks ✅</h1>
+      <div className="ph-row"><h1 className="ph">Tasks ✅</h1>{canEdit ? <RecordForm category="task" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Your ops to-dos, with overdue ones flagged.</p>
 
       <div className="grid">
@@ -43,6 +46,8 @@ export default async function Tasks() {
               <th>Task</th>
               <th>Due</th>
               <th>Status</th>
+              <th>Company</th>
+              {canEdit ? <th></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -60,6 +65,8 @@ export default async function Tasks() {
                       {od ? 'overdue' : r.status || '—'}
                     </span>
                   </td>
+                  <td data-label="Company">{companyLabel((r as any).company)}</td>
+                  {canEdit ? <td data-label="">{canEdit ? <RecordForm category="task" companies={companies} record={r} /> : null}</td> : null}
                 </tr>
               )
             })}

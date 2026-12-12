@@ -1,4 +1,6 @@
 import { supabase, supabaseConfigured } from '@/lib/supabase'
+import { getVisibleRecords, requireTab } from '@/lib/auth'
+import { getRecords } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
 
 // 🔒 Don't edit — this keeps your robot safe.
@@ -76,7 +78,15 @@ async function getVaultCards(): Promise<{ cards: VaultCard[]; error: string | nu
 }
 
 export default async function Vault() {
-  const { cards, error } = await getVaultCards()
+  const user = await requireTab('vault')
+  const res = await getVaultCards()
+  const error = res.error
+  let cards = res.cards
+  // Staff only see files linked to records of their own companies. The owner sees everything.
+  if (!user.is_owner) {
+    const ids = new Set((await getVisibleRecords(await getRecords())).map(r => r.id))
+    cards = cards.filter(c => c.record_id != null && ids.has(c.record_id))
+  }
 
   return (
     <>

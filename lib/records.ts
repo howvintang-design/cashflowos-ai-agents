@@ -12,6 +12,7 @@ export type Rec = {
   due_date: string | null
   notes: string | null
   meta: Record<string, any>
+  company?: string | null   // homicare | cmp | null (untagged = owner only)
   created_at: string
 }
 

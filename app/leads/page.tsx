@@ -1,5 +1,8 @@
-import { getRecords, m, rm, type Rec } from '@/lib/records'
+import { m, rm, type Rec } from '@/lib/records'
 import Empty from '@/app/_components/Empty'
+import RecordForm from '@/app/_components/RecordForm'
+import { tabContext } from '@/lib/page-context'
+import { companyLabel } from '@/lib/permissions'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,12 +32,12 @@ function nextFollowUp(r: Rec): string {
 }
 
 export default async function Leads() {
-  const rows = await getRecords()
+  const { rows: rows, canEdit, companies, defaultCompany } = await tabContext('leads')
   const leads = rows.filter(r => r.category === 'lead')
 
   return (
     <>
-      <h1 className="ph">Leads 🎯</h1>
+      <div className="ph-row"><h1 className="ph">Leads 🎯</h1>{canEdit ? <RecordForm category="lead" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Your funnel: new → appointment → closed → nurture.</p>
 
       {leads.length === 0 ? (
@@ -56,6 +59,7 @@ export default async function Leads() {
                       <p className="t">{r.title}</p>
                       <p className="s">Potential: {rm(potential(r))}</p>
                       <p className="s">Next: {nextFollowUp(r)}</p>
+                      <p className="s">{companyLabel((r as any).company)}{canEdit ? <> · {canEdit ? <RecordForm category="lead" companies={companies} record={r} /> : null}</> : null}</p>
                     </div>
                   ))
                 )}
