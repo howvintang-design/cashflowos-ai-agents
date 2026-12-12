@@ -20,6 +20,6 @@ export function proxy(req: NextRequest) {
 //   • /icons/*, /brand/*, /icon.png, /apple-icon.png, /favicon.ico, /_next/* — static assets
 export const config = {
   matcher: [
-    '/((?!login|api/telegram|api/cron-daily|manifest\\.webmanifest|manifest\\.json|icons|brand|apple-icon\\.png|icon\\.png|_next|favicon\\.ico).*)',
+    '/((?!login|api/telegram|api/cron-daily|api/sync-sheets|manifest\\.webmanifest|manifest\\.json|icons|brand|apple-icon\\.png|icon\\.png|_next|favicon\\.ico).*)',
   ],
 }
