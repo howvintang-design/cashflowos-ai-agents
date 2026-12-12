@@ -3,10 +3,9 @@ import { useState } from 'react'
 
 // Monthly Cash In (up) vs Cash Out (down) on ONE RM scale from a shared zero line.
 // Hover a month for exact figures; the table below carries every number too.
-export type MonthPoint = { label: string; cashIn: number; cashOut: number }
+export type MonthPoint = { label: string; cashIn: number; cashOut?: number }
 
 const IN = '#0E9AA0'
-const OUT = '#F29A00'
 const fmt = (n: number) => 'RM ' + Math.round(n).toLocaleString('en-MY')
 const short = (n: number) => (n >= 1000 ? `${Math.round(n / 100) / 10}K` : `${Math.round(n)}`)
 
@@ -28,23 +27,24 @@ function bar(x: number, w: number, y0: number, y1: number) {
 }
 
 export default function CashChart({ data }: { data: MonthPoint[] }) {
+  // Cash collected per month (cash out / P&L lives in Bukku). One series, bars up from 0.
   const [hover, setHover] = useState<number | null>(null)
-  const W = 560, H = 270, L = 46, R = 8, T = 14, B = 28
-  const max = niceMax(Math.max(1, ...data.map(d => Math.max(d.cashIn, d.cashOut))))
+  const W = 560, H = 240, L = 46, R = 8, T = 14, B = 28
+  const max = niceMax(Math.max(1, ...data.map(d => d.cashIn)))
   const plotH = H - T - B
-  const zero = T + plotH / 2
-  const y = (v: number) => zero - (v / max) * (plotH / 2)
+  const zero = T + plotH
+  const y = (v: number) => zero - (v / max) * plotH
   const band = (W - L - R) / data.length
-  const bw = Math.min(22, band * 0.4)
-  const ticks = [max, max / 2, 0, -max / 2, -max]
+  const bw = Math.min(24, band * 0.45)
+  const ticks = [max, max / 2, 0]
 
   return (
     <div className="chart-box">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cash in and cash out by month" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cash collected by month" onMouseLeave={() => setHover(null)}>
         {ticks.map(t => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={t === 0 ? 'rgba(47,43,61,.22)' : 'rgba(47,43,61,.07)'} strokeWidth={1} />
-            <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#9A98A5">{t === 0 ? '0' : short(Math.abs(t))}</text>
+            <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#9A98A5">{t === 0 ? '0' : short(t)}</text>
           </g>
         ))}
         {data.map((d, i) => {
@@ -52,10 +52,8 @@ export default function CashChart({ data }: { data: MonthPoint[] }) {
           return (
             <g key={d.label}>
               {hover === i ? <rect x={L + band * i + 2} y={T} width={band - 4} height={plotH} rx={6} fill="rgba(47,43,61,.04)" /> : null}
-              <path d={bar(cx - bw / 2, bw, zero - 1, y(d.cashIn))} fill={IN} opacity={hover == null || hover === i ? 1 : 0.45} />
-              <path d={bar(cx - bw / 2, bw, zero + 1, y(-d.cashOut))} fill={OUT} opacity={hover == null || hover === i ? 1 : 0.45} />
+              {d.cashIn > 0 ? <path d={bar(cx - bw / 2, bw, zero - 1, y(d.cashIn))} fill={IN} opacity={hover == null || hover === i ? 1 : 0.45} /> : null}
               <text x={cx} y={H - 8} textAnchor="middle" fontSize="12" fill="#6D6B77">{d.label}</text>
-              {/* generous hover target: the whole month column */}
               <rect x={L + band * i} y={T} width={band} height={plotH + B} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
             </g>
           )
@@ -64,17 +62,15 @@ export default function CashChart({ data }: { data: MonthPoint[] }) {
       {hover != null ? (
         <div className="chart-tip" style={{ left: `${((L + band * hover + band / 2) / W) * 100}%`, top: `${(y(data[hover].cashIn) / H) * 100}%` }}>
           <b>{data[hover].label}</b><br />
-          In: {fmt(data[hover].cashIn)}<br />
-          Out: {fmt(data[hover].cashOut)}<br />
-          Net: {fmt(data[hover].cashIn - data[hover].cashOut)}
+          Collected: {fmt(data[hover].cashIn)}
         </div>
       ) : null}
       <details className="chart-table">
         <summary>Show as table</summary>
         <table>
-          <thead><tr><th>Month</th><th>Cash in</th><th>Cash out</th><th>Net</th></tr></thead>
+          <thead><tr><th>Month</th><th>Cash collected</th></tr></thead>
           <tbody>
-            {data.map(d => <tr key={d.label}><td>{d.label}</td><td>{fmt(d.cashIn)}</td><td>{fmt(d.cashOut)}</td><td>{fmt(d.cashIn - d.cashOut)}</td></tr>)}
+            {data.map(d => <tr key={d.label}><td>{d.label}</td><td>{fmt(d.cashIn)}</td></tr>)}
           </tbody>
         </table>
       </details>

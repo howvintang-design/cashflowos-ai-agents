@@ -6,7 +6,6 @@ export type Level = 'none' | 'view' | 'edit'
 export const TAB_LIST = [
   { key: 'dashboard', href: '/', label: 'Dashboard' },
   { key: 'cash-in', href: '/cash-in', label: 'Cash In' },
-  { key: 'cash-out', href: '/cash-out', label: 'Cash Out' },
   { key: 'leads', href: '/leads', label: 'Leads' },
   { key: 'customers', href: '/customers', label: 'Customers' },
   { key: 'content', href: '/content', label: 'Content' },
@@ -20,7 +19,7 @@ export type TabKey = (typeof TAB_LIST)[number]['key']
 
 // Tabs where "Can edit" means something (they have Add / Edit forms).
 // The others are view-only screens, so the Admin tab only offers None / View for them.
-export const EDITABLE_TABS: TabKey[] = ['cash-in', 'cash-out', 'leads', 'customers', 'content', 'tasks']
+export const EDITABLE_TABS: TabKey[] = ['cash-in', 'leads', 'customers', 'content', 'tasks']
 
 export const COMPANIES = [
   { key: 'homicare', label: 'Homicare' },  // spray granite
@@ -33,7 +32,6 @@ export const companyLabel = (k: string | null | undefined) =>
 // Which tab owns which record category (for Add/Edit permission checks).
 export const CATEGORY_TAB: Record<string, TabKey> = {
   cash_in: 'cash-in',
-  cash_out: 'cash-out',
   lead: 'leads',
   customer: 'customers',
   content: 'content',

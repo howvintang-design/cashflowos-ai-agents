@@ -25,7 +25,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // Sheet-synced rows with no date stay out of the monthly chart (their created_at is just the sync time).
 const dayOf = (r: Rec) => (r.due_date || (r.meta?.sync_key ? '' : r.created_at) || '').slice(0, 10)
 
-// Last 6 months (Malaysia time), cash in vs cash out, by each record's date.
+// Last 6 months (Malaysia time), cash collected by each record's date.
+// (Cash out / P&L is kept in Bukku, not here.)
 function monthly(rows: Rec[]): MonthPoint[] {
   const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kuala_Lumpur' }))
   const out: (MonthPoint & { key: string })[] = []
@@ -38,9 +39,8 @@ function monthly(rows: Rec[]): MonthPoint[] {
     if (!m) continue
     // Only money actually received counts — unpaid balances are in "Who owes me".
     if (r.category === 'cash_in' && !WAITING.includes((r.status || '').toLowerCase())) m.cashIn += Number(r.amount || 0)
-    if (r.category === 'cash_out') m.cashOut += Number(r.amount || 0)
   }
-  return out.map(({ label, cashIn, cashOut }) => ({ label, cashIn, cashOut }))
+  return out.map(({ label, cashIn }) => ({ label, cashIn }))
 }
 
 function StatItem({ icon, tone, value, label, href }: { icon: string; tone: string; value: string; label: string; href?: string }) {
@@ -79,16 +79,32 @@ export default async function Dashboard() {
 
   const months = monthly(rows)
   const thisMonth = months[months.length - 1]
-  const profit = thisMonth.cashIn - thisMonth.cashOut
+  const lastMonth = months[months.length - 2]
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
   const monthKey = today.slice(0, 7)
   const newLeads = rows.filter(r => r.category === 'lead' && String(r.meta?.date || r.created_at || '').startsWith(monthKey)).length
   const monthEnd = monthKey + '-31'
   const jobsThisMonth = rows.filter(r => r.category === 'task' && r.meta?.start && r.meta.start <= monthEnd && (r.due_date || r.meta.start) >= monthKey + '-01').length
-  const recent = rows
-    .filter(r => r.category === 'cash_in' || r.category === 'cash_out')
-    .sort((a, b) => (dayOf(b) < dayOf(a) ? -1 : dayOf(b) > dayOf(a) ? 1 : 0))
-    .slice(0, 6)
+  // Pending payments, aged from the job's finish date (or the last payment if no finish date).
+  const pending = rows
+    .filter(r => r.category === 'cash_in' && WAITING.includes((r.status || '').toLowerCase()))
+    .map(r => {
+      const from = (r.due_date || (r.meta?.last_paid as string) || '') as string
+      const days = from ? Math.floor((Date.parse(today) - Date.parse(from)) / 86400000) : null
+      return { r, from, days }
+    })
+    .sort((a, b) => (b.days ?? -1) - (a.days ?? -1))
+  const BUCKETS = [
+    { label: 'Up to 30 days', test: (d: number | null) => d !== null && d <= 30 },
+    { label: '31–45 days', test: (d: number | null) => d !== null && d > 30 && d <= 45 },
+    { label: '46–60 days', test: (d: number | null) => d !== null && d > 45 && d <= 60 },
+    { label: 'Over 60 days', test: (d: number | null) => d !== null && d > 60 },
+    { label: 'No finish date', test: (d: number | null) => d === null },
+  ].map(b => {
+    const list = pending.filter(p => b.test(p.days))
+    return { label: b.label, n: list.length, amt: list.reduce((s, p) => s + Number(p.r.amount || 0), 0) }
+  })
+  const over60 = BUCKETS[3]
 
   // Jobs starting in the next 7 days (from the Daily Project Timeline sheet), plus ones on site today.
   const in7 = new Date(Date.parse(today + 'T00:00:00Z') + 7 * 86400000).toISOString().slice(0, 10)
@@ -120,9 +136,9 @@ export default async function Dashboard() {
       <div className="dgrid">
         <div className="card welcome c5">
           <h2>Welcome back, {first} 👋</h2>
-          <p className="sub">Profit this month ({thisMonth.label})</p>
-          <p className={`big${profit < 0 ? ' neg' : ''}`}>{rm(profit)}</p>
-          <p className="sub" style={{ marginTop: -6 }}>In {rm(thisMonth.cashIn)} · Out {rm(thisMonth.cashOut)}</p>
+          <p className="sub">Collected this month ({thisMonth.label})</p>
+          <p className="big">{rm(thisMonth.cashIn)}</p>
+          <p className="sub" style={{ marginTop: -6 }}>Still owed to you {rm(owed)}</p>
           {link('cash-in', '/cash-in') ? <Link className="btn" href="/cash-in">View cash in</Link> : null}
           <svg className="welcome-art" viewBox="0 0 120 130" aria-hidden="true">
             <path d="M38 0h18l10 40H48Z" fill="#45D9DD" /><path d="M82 0H64L54 40h18Z" fill="#0E9AA0" />
@@ -134,8 +150,8 @@ export default async function Dashboard() {
         <div className="card c7">
           <div className="card-h"><h2>Statistics</h2><span className="sub">This month · {thisMonth.label}</span></div>
           <div className="stats4">
-            <StatItem icon="cashin" tone="teal" value={rm(thisMonth.cashIn)} label="Cash in" href={link('cash-in', '/cash-in')} />
-            <StatItem icon="cashout" tone="red" value={rm(thisMonth.cashOut)} label="Cash out" href={link('cash-out', '/cash-out')} />
+            <StatItem icon="cashin" tone="teal" value={rm(thisMonth.cashIn)} label="Collected" href={link('cash-in', '/cash-in')} />
+            <StatItem icon="clock" tone="red" value={rm(owed)} label="Pending payment" href={link('cash-in', '/cash-in')} />
             <StatItem icon="leads" tone="orange" value={String(newLeads)} label="New leads" href={link('leads', '/leads')} />
             <StatItem icon="tasks" tone="blue" value={String(jobsThisMonth)} label="Jobs" href={link('tasks', '/tasks')} />
           </div>
@@ -159,9 +175,9 @@ export default async function Dashboard() {
               </Link>
             ) : (
               <div className="card mini">
-                <p className="l">Net this month</p>
-                <p className="v">{rm(thisMonth.cashIn - thisMonth.cashOut)}</p>
-                <span className="st-l">{thisMonth.label}</span>
+                <p className="l">Over 60 days</p>
+                <p className="v">{rm(over60.amt)}</p>
+                <span className="st-l">{over60.n} invoice{over60.n === 1 ? '' : 's'}</span>
               </div>
             )}
           </div>
@@ -180,15 +196,15 @@ export default async function Dashboard() {
 
         <div className="card c8">
           <div className="card-h">
-            <h2>Cash report</h2>
-            <div className="legend"><span><i style={{ background: '#0E9AA0' }} />Cash in</span><span><i style={{ background: '#F29A00' }} />Cash out</span></div>
+            <h2>Cash collected</h2>
+            <span className="sub">Last 6 months</span>
           </div>
           <div className="chart-split">
             <CashChart data={months} />
             <div className="chart-side">
-              <div><p className="l">{thisMonth.label} cash in</p><p className="v amt-in">{rm(thisMonth.cashIn)}</p></div>
-              <div><p className="l">{thisMonth.label} cash out</p><p className="v amt-out">{rm(thisMonth.cashOut)}</p></div>
-              <div><p className="l">{thisMonth.label} net</p><p className="v">{rm(thisMonth.cashIn - thisMonth.cashOut)}</p></div>
+              <div><p className="l">{thisMonth.label} collected</p><p className="v amt-in">{rm(thisMonth.cashIn)}</p></div>
+              <div><p className="l">{lastMonth.label} collected</p><p className="v">{rm(lastMonth.cashIn)}</p></div>
+              <div><p className="l">Pending payment</p><p className="v">{rm(owed)}</p></div>
             </div>
           </div>
         </div>
@@ -241,33 +257,40 @@ export default async function Dashboard() {
         </div>
       ) : null}
 
-      {/* Row 3 — recent money + lead funnel */}
+      {/* Row 3 — pending payments (aged) + lead funnel */}
       <div className="dgrid">
-        <div className="c8">
-          <table className="tbl">
-            <thead><tr><th>Recent money</th><th>Company</th><th>Status</th><th>Amount</th></tr></thead>
-            <tbody>
-              {recent.length === 0 ? (
-                <tr><td colSpan={4} style={{ color: 'var(--ink-faint)' }}>Nothing yet.</td></tr>
-              ) : recent.map(r => {
-                const isIn = r.category === 'cash_in'
-                return (
+        <div className="card c8">
+          <div className="card-h"><h2>Pending payment</h2><span className="sub">{pending.length} invoices · {rm(owed)}</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 10, marginBottom: 14 }}>
+            {BUCKETS.map((b, i) => (
+              <div key={b.label} style={{ background: 'var(--paper)', borderRadius: 8, padding: '10px 12px', boxShadow: i === 3 && b.n ? 'inset 3px 0 0 var(--rust)' : undefined }}>
+                <p className="st-l" style={{ margin: 0 }}>{b.label}</p>
+                <p className="st-v" style={{ margin: '2px 0 0', fontSize: 16, color: i === 3 && b.n ? 'var(--rust)' : undefined }}>{rm(b.amt)}</p>
+                <p className="rt-sub" style={{ margin: 0 }}>{b.n} invoice{b.n === 1 ? '' : 's'}</p>
+              </div>
+            ))}
+          </div>
+          {pending.length === 0 ? (
+            <p className="l">Nothing pending. 🎉</p>
+          ) : (
+            <table className="tbl" style={{ boxShadow: 'none' }}>
+              <thead><tr><th>Customer / invoice</th><th>Since</th><th>Days</th><th>Amount</th></tr></thead>
+              <tbody>
+                {pending.slice(0, 12).map(({ r, from, days }) => (
                   <tr key={r.id}>
-                    <td data-label="What">
-                      <span className={`rt-ico st-ico ${isIn ? 'teal' : 'red'}`}><Icon name={isIn ? 'cashin' : 'cashout'} size={18} /></span>
-                      <span style={{ display: 'inline-block', verticalAlign: 'middle' }}>
-                        <span className="rt-title">{r.title}</span><br />
-                        <span className="rt-sub">{dayOf(r) || '—'}</span>
-                      </span>
+                    <td data-label="Customer / invoice">
+                      <span className="rt-title">{(r.meta?.customer as string) || r.title}</span><br />
+                      <span className="rt-sub">{(r.meta?.inv_no as string) || ''}{r.meta?.site ? ` · ${String(r.meta.site).slice(0, 40)}` : ''}</span>
                     </td>
-                    <td data-label="Company">{companyLabel(r.company)}</td>
-                    <td data-label="Status"><span className={`pill ${(r.status || '').toLowerCase()}`}>{r.status || '—'}</span></td>
-                    <td data-label="Amount" className={isIn ? 'amt-in' : 'amt-out'}>{isIn ? '+' : '−'}{rm(r.amount)}</td>
+                    <td data-label="Since">{from || '—'}</td>
+                    <td data-label="Days" style={days !== null && days > 60 ? { color: 'var(--rust)', fontWeight: 600 } : undefined}>{days ?? '—'}</td>
+                    <td data-label="Amount">{rm(r.amount)}</td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {pending.length > 12 && link('cash-in', '/cash-in') ? <Link href="/cash-in" className="linkbtn">See all {pending.length} in Cash In</Link> : null}
         </div>
 
         <div className="card c4">

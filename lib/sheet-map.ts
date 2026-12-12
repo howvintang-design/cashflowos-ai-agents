@@ -233,11 +233,13 @@ export function mapMasterList(g: { enquiries: Grid; quotation: Grid; invoice: Gr
         item: txt(at(row, c.item)) || undefined,
       }
       let paidAny = false
+      let lastPaid: string | null = null
       for (const p of c.p) {
         const amt = money(at(row, p.amt))
         if (amt <= 0) continue
         paidAny = true
         const d = parseDate(at(row, p.date))
+        if (d && (!lastPaid || d > lastPaid)) lastPaid = d
         out.push({
           category: 'cash_in', title: `${inv} · ${name} · P${p.n}`, status: 'paid', amount: amt,
           due_date: d ?? finish, notes: null, company: 'homicare', created_at: tsOf(d ?? finish),
@@ -256,7 +258,7 @@ export function mapMasterList(g: { enquiries: Grid; quotation: Grid; invoice: Gr
       if (owes > 0) out.push({
         category: 'cash_in', title: `${inv} · ${name} · balance`, status: overdueDays > 0 ? 'overdue' : 'pending',
         amount: owes, due_date: finish, notes: txt(at(row, c.remarks)) || null, company: 'homicare', created_at: tsOf(finish),
-        meta: { ...base, sync_key: `inv:${inv}|bal`, overdue_days: overdueDays || undefined },
+        meta: { ...base, sync_key: `inv:${inv}|bal`, overdue_days: overdueDays || undefined, last_paid: lastPaid ?? undefined },
       })
       // customer roll-up (by phone, else name)
       const ck = digits(phone) || name.toLowerCase()

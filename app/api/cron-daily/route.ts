@@ -49,7 +49,8 @@ export async function GET(req: Request) {
 
   // ① THE MONEY ROW (mirrors the Dashboard).
   // Money actually received (unpaid balances are counted in "owed" instead).
-  const cashIn = sum(rows.filter((r) => r.category === 'cash_in' && PAID.has((r.status || '').toLowerCase())))
+  // Collected this month (cash out / P&L lives in Bukku, so it's not in the brief).
+  const cashIn = sum(rows.filter((r) => r.category === 'cash_in' && PAID.has((r.status || '').toLowerCase()) && (r.due_date || '').startsWith(today.slice(0, 7))))
   const cashOut = sum(rows.filter((r) => r.category === 'cash_out'))
   const owed = sum(rows.filter((r) => r.category === 'cash_in' && !PAID.has((r.status || '').toLowerCase())))
 
@@ -162,10 +163,8 @@ function buildBrief(
     `✅ ${f.closed} Closed → ${p(3)} → ` +
     `🔁 ${f.nurture} Nurture`
 
-  const net = money.cashIn - money.cashOut
   const moneyLine =
-    `In <b>${rm(money.cashIn)}</b> · Out <b>${rm(money.cashOut)}</b> · ` +
-    `Net <b>${rm(net)}</b> · Owed to you <b>${rm(money.owed)}</b>`
+    `Collected this month <b>${rm(money.cashIn)}</b> · Pending payment <b>${rm(money.owed)}</b>`
 
   let ask = `🙋 <b>${proposed.length}</b> waiting on your YES.`
   if (proposed.length) {

@@ -11,7 +11,7 @@ import Icon, { TAB_ICON } from './Icon'
 const PRIMARY = [
   { href: '/', label: 'Dashboard', ico: '🏠' },
   { href: '/cash-in', label: 'Cash In', ico: '💰' },
-  { href: '/cash-out', label: 'Cash Out', ico: '🧾' },
+  { href: '/tasks', label: 'Tasks', ico: '✅' },
   { href: '/approvals', label: 'Approvals', ico: '🙋' },
 ]
 
@@ -20,7 +20,6 @@ const MORE: MoreTab[] = [
   { href: '/leads', label: 'Leads', ico: '🧲' },
   { href: '/customers', label: 'Customers', ico: '🧑‍🤝‍🧑' },
   { href: '/content', label: 'Content', ico: '📣' },
-  { href: '/tasks', label: 'Tasks', ico: '✅' },
   { href: '/employees', label: 'AI Employees', ico: '🤖' },
   { href: '/vault', label: 'Vault', ico: '🗄️' },
 ]
