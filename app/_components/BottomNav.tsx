@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import MoreSheet, { type MoreTab } from './MoreSheet'
+import Icon, { TAB_ICON } from './Icon'
 
 // 👉 The phone bottom bar (shown ≤768px). Four thumb-size primary tabs + a
 //    "More" button that opens the slide-up sheet with everything else, so all
@@ -42,7 +43,7 @@ export default function BottomNav({ allowed, isOwner }: { allowed?: string[]; is
             className={path === t.href ? 'active' : ''}
             onClick={() => setMoreOpen(false)}
           >
-            <span className="ico" aria-hidden="true">{t.ico}</span>
+            <span className="ico" aria-hidden="true"><Icon name={TAB_ICON[t.href]} size={22} /></span>
             {t.label}
           </Link>
         ))}
@@ -53,7 +54,7 @@ export default function BottomNav({ allowed, isOwner }: { allowed?: string[]; is
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
         >
-          <span className="ico" aria-hidden="true">⋯</span>
+          <span className="ico" aria-hidden="true"><Icon name="more" size={22} /></span>
           More
         </button>
       </nav>

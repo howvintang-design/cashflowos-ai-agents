@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Icon, { TAB_ICON } from './Icon'
 
 // The slide-up "More" sheet for phones. Holds the tabs that don't fit on the
 // bottom bar, so every one of the 10 sections stays reachable on a phone.
@@ -37,7 +38,7 @@ export default function MoreSheet({
               className={path === t.href ? 'active' : ''}
               onClick={onClose}
             >
-              <span className="ms-ico" aria-hidden="true">{t.ico}</span>
+              <span className="ms-ico" aria-hidden="true"><Icon name={TAB_ICON[t.href] ?? 'more'} size={24} /></span>
               <span>{t.label}</span>
             </Link>
           ))}

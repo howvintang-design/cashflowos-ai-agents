@@ -1,14 +1,14 @@
-import { getRecords, getFunnel, rm } from '@/lib/records'
-import { getVisibleRecords, requireTab } from '@/lib/auth'
-import { can } from '@/lib/permissions'
+import Link from 'next/link'
+import { getRecords, getFunnel, rm, type Rec } from '@/lib/records'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
-import FunnelBar from '@/app/_components/FunnelBar'
-import Stat from '@/app/_components/Stat'
+import { getVisibleRecords, requireTab } from '@/lib/auth'
+import { can, companyLabel } from '@/lib/permissions'
+import Icon from '@/app/_components/Icon'
+import CashChart, { Ring, type MonthPoint } from '@/app/_components/CashChart'
 
 export const dynamic = 'force-dynamic'
 
-// Count of proposals still waiting on a human YES — the 🙋 number. Guarded so an
-// unconfigured/placeholder Supabase returns 0 instantly instead of hanging.
+// Count of proposals still waiting on a human YES — the 🙋 number.
 async function proposedCount(): Promise<number> {
   if (!supabaseConfigured) return 0
   const { count, error } = await supabase
@@ -19,13 +19,45 @@ async function proposedCount(): Promise<number> {
   return count ?? 0
 }
 
+const WAITING = ['waiting', 'overdue', 'unpaid', 'pending']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const dayOf = (r: Rec) => (r.due_date || r.created_at || '').slice(0, 10)
+
+// Last 6 months (Malaysia time), cash in vs cash out, by each record's date.
+function monthly(rows: Rec[]): MonthPoint[] {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kuala_Lumpur' }))
+  const out: (MonthPoint & { key: string })[] = []
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    out.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: MONTHS[d.getMonth()], cashIn: 0, cashOut: 0 })
+  }
+  for (const r of rows) {
+    const m = out.find(o => dayOf(r).startsWith(o.key))
+    if (!m) continue
+    if (r.category === 'cash_in') m.cashIn += Number(r.amount || 0)
+    if (r.category === 'cash_out') m.cashOut += Number(r.amount || 0)
+  }
+  return out.map(({ label, cashIn, cashOut }) => ({ label, cashIn, cashOut }))
+}
+
+function StatItem({ icon, tone, value, label, href }: { icon: string; tone: string; value: string; label: string; href?: string }) {
+  const inner = (
+    <>
+      <span className={`st-ico ${tone}`}><Icon name={icon} size={22} /></span>
+      <span style={{ minWidth: 0 }}><p className="st-v">{value}</p><p className="st-l">{label}</p></span>
+    </>
+  )
+  return href ? <Link href={href} className="st">{inner}</Link> : <div className="st">{inner}</div>
+}
+
+const smallIco = { width: 30, height: 30, display: 'inline-grid', verticalAlign: 'middle', marginRight: 6 } as const
+
 export default async function Dashboard() {
   const user = await requireTab('dashboard')
   const [all, waiting] = await Promise.all([getRecords(), can(user, 'approvals') ? proposedCount() : Promise.resolve(0)])
   const rows = await getVisibleRecords(all)
   const funnel = getFunnel(rows)
 
-  // ── The Money row ───────────────────────────────────────────────
   const sum = (cat: string, statuses?: string[]) =>
     rows
       .filter(r => r.category === cat && (!statuses || statuses.includes((r.status || '').toLowerCase())))
@@ -34,25 +66,144 @@ export default async function Dashboard() {
   const cashIn = sum('cash_in')
   const cashOut = sum('cash_out')
   const net = cashIn - cashOut
-  // "Who owes me" = money-in that hasn't landed yet (waiting / overdue / unpaid).
-  const owed = sum('cash_in', ['waiting', 'overdue', 'unpaid', 'pending'])
+  const owed = sum('cash_in', WAITING)
+  const owedCount = rows.filter(r => r.category === 'cash_in' && WAITING.includes((r.status || '').toLowerCase())).length
+  const customers = rows.filter(r => r.category === 'customer').length
+  const leadTotal = funnel.leads + funnel.appointments + funnel.closed + funnel.nurture
+  const closeRate = leadTotal ? Math.round((funnel.closed / leadTotal) * 100) : 0
+
+  const months = monthly(rows)
+  const thisMonth = months[months.length - 1]
+  const recent = rows.filter(r => r.category === 'cash_in' || r.category === 'cash_out').slice(0, 6)
+
+  const link = (tab: Parameters<typeof can>[1], href: string) => (can(user, tab) ? href : undefined)
+  const first = user.display_name.split(' ')[0]
+
+  const stages = [
+    { label: 'Leads', v: funnel.leads },
+    { label: 'Appointments', v: funnel.appointments },
+    { label: 'Closed', v: funnel.closed },
+    { label: 'Nurture', v: funnel.nurture },
+  ]
+  const stageMax = Math.max(1, ...stages.map(s => s.v))
 
   return (
     <>
-      <h1 className="ph">Dashboard</h1>
-      <p className="cap">The river, the money, and what needs your YES.</p>
+      {/* Row 1 — welcome + statistics */}
+      <div className="dgrid">
+        <div className="card welcome c5">
+          <h2>Welcome back, {first} 👋</h2>
+          <p className="sub">Net cash so far</p>
+          <p className={`big${net < 0 ? ' neg' : ''}`}>{rm(net)}</p>
+          {link('cash-in', '/cash-in') ? <Link className="btn" href="/cash-in">View cash in</Link> : null}
+          <svg className="welcome-art" viewBox="0 0 120 130" aria-hidden="true">
+            <path d="M38 0h18l10 40H48Z" fill="#45D9DD" /><path d="M82 0H64L54 40h18Z" fill="#0E9AA0" />
+            <circle cx="60" cy="80" r="34" fill="#FFA904" /><circle cx="60" cy="80" r="25" fill="#FFC24D" />
+            <path d="m60 64 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#fff" />
+          </svg>
+        </div>
 
-      {/* Row 1 — the funnel (whole-business river) */}
-      <FunnelBar funnel={funnel} />
+        <div className="card c7">
+          <div className="card-h"><h2>Statistics</h2><span className="sub">All time</span></div>
+          <div className="stats4">
+            <StatItem icon="cashin" tone="teal" value={rm(cashIn)} label="Cash in" href={link('cash-in', '/cash-in')} />
+            <StatItem icon="cashout" tone="red" value={rm(cashOut)} label="Cash out" href={link('cash-out', '/cash-out')} />
+            <StatItem icon="customers" tone="blue" value={String(customers)} label="Customers" href={link('customers', '/customers')} />
+            <StatItem icon="leads" tone="orange" value={String(leadTotal)} label="Leads" href={link('leads', '/leads')} />
+          </div>
+        </div>
+      </div>
 
-      {/* Row 2 — the money + the 🙋 count */}
-      <p className="rowlabel">The Money</p>
-      <div className="grid">
-        <Stat label="Cash In" value={rm(cashIn)} />
-        <Stat label="Cash Out" value={rm(cashOut)} />
-        <Stat label="Net" value={rm(net)} />
-        <Stat label="Who Owes Me" value={rm(owed)} />
-        {can(user, 'approvals') ? <Stat label="🙋 Needs your YES" value={waiting} yes={waiting > 0} href="/approvals" /> : null}
+      {/* Row 2 — small cards + cash report */}
+      <div className="dgrid">
+        <div className="c4">
+          <div className="mini2">
+            <div className="card mini">
+              <p className="l">Who owes me</p>
+              <p className="v">{rm(owed)}</p>
+              <span className="st-l"><span className="st-ico orange" style={smallIco}><Icon name="clock" size={16} /></span>{owedCount} unpaid</span>
+            </div>
+            {can(user, 'approvals') ? (
+              <Link href="/approvals" className="card mini" style={{ textDecoration: 'none', color: 'inherit', boxShadow: waiting ? 'var(--shadow), inset 3px 0 0 #F29A00' : undefined }}>
+                <p className="l">Needs your YES</p>
+                <p className="v">{waiting}</p>
+                <span className="st-l"><span className="st-ico teal" style={smallIco}><Icon name="approvals" size={16} /></span>{waiting ? 'Tap to review' : 'All clear'}</span>
+              </Link>
+            ) : (
+              <div className="card mini">
+                <p className="l">Net this month</p>
+                <p className="v">{rm(thisMonth.cashIn - thisMonth.cashOut)}</p>
+                <span className="st-l">{thisMonth.label}</span>
+              </div>
+            )}
+          </div>
+          <div className="card">
+            <div className="card-h"><h2>Close rate</h2><span className="sub">Leads → closed</span></div>
+            <div className="ring-wrap">
+              <div>
+                <p className="v">{funnel.closed} closed</p>
+                <p className="l">out of {leadTotal} leads</p>
+                <p className="l" style={{ marginTop: 10 }}>{funnel.appointments} appointments booked</p>
+              </div>
+              <Ring pct={closeRate} />
+            </div>
+          </div>
+        </div>
+
+        <div className="card c8">
+          <div className="card-h">
+            <h2>Cash report</h2>
+            <div className="legend"><span><i style={{ background: '#0E9AA0' }} />Cash in</span><span><i style={{ background: '#F29A00' }} />Cash out</span></div>
+          </div>
+          <div className="chart-split">
+            <CashChart data={months} />
+            <div className="chart-side">
+              <div><p className="l">{thisMonth.label} cash in</p><p className="v amt-in">{rm(thisMonth.cashIn)}</p></div>
+              <div><p className="l">{thisMonth.label} cash out</p><p className="v amt-out">{rm(thisMonth.cashOut)}</p></div>
+              <div><p className="l">{thisMonth.label} net</p><p className="v">{rm(thisMonth.cashIn - thisMonth.cashOut)}</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3 — recent money + lead funnel */}
+      <div className="dgrid">
+        <div className="c8">
+          <table className="tbl">
+            <thead><tr><th>Recent money</th><th>Company</th><th>Status</th><th>Amount</th></tr></thead>
+            <tbody>
+              {recent.length === 0 ? (
+                <tr><td colSpan={4} style={{ color: 'var(--ink-faint)' }}>Nothing yet.</td></tr>
+              ) : recent.map(r => {
+                const isIn = r.category === 'cash_in'
+                return (
+                  <tr key={r.id}>
+                    <td data-label="What">
+                      <span className={`rt-ico st-ico ${isIn ? 'teal' : 'red'}`}><Icon name={isIn ? 'cashin' : 'cashout'} size={18} /></span>
+                      <span style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+                        <span className="rt-title">{r.title}</span><br />
+                        <span className="rt-sub">{dayOf(r) || '—'}</span>
+                      </span>
+                    </td>
+                    <td data-label="Company">{companyLabel(r.company)}</td>
+                    <td data-label="Status"><span className={`pill ${(r.status || '').toLowerCase()}`}>{r.status || '—'}</span></td>
+                    <td data-label="Amount" className={isIn ? 'amt-in' : 'amt-out'}>{isIn ? '+' : '−'}{rm(r.amount)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="card c4">
+          <div className="card-h"><h2>Lead funnel</h2><span className="sub">{funnel.views.toLocaleString('en-MY')} views</span></div>
+          {stages.map((s, i) => (
+            <div className="stage" key={s.label}>
+              <div className="stage-top"><span>{s.label}</span><b>{s.v}{i > 0 ? <span className="rt-sub"> · {funnel.pct[i]}% of previous</span> : null}</b></div>
+              <div className="stage-bar"><span style={{ width: `${(s.v / stageMax) * 100}%` }} /></div>
+            </div>
+          ))}
+        </div>
       </div>
     </>
   )
