@@ -33,8 +33,8 @@ export function buildMaterialsBrief(rows: Rec[], today = mytDate(0), syncNote = 
   const nearly = low.filter(r => !out.includes(r))
   const lowBlock = low.length
     ? [
-        out.length ? `❌ Out: ${out.map(r => esc(r.title)).join(', ')}` : '',
-        nearly.length ? `⚠️ Low: ${nearly.slice(0, 20).map(r => `${esc(r.title)} (${r.meta?.full || 0}F/${r.meta?.half || 0}H/${r.meta?.partial || 0}P)`).join(', ')}${nearly.length > 20 ? ` +${nearly.length - 20} more` : ''}` : '',
+        out.length ? `❌ Out: ${out.slice(0, 30).map(r => esc(r.title)).join(', ')}${out.length > 30 ? ` +${out.length - 30} more` : ''}` : '',
+        nearly.length ? `⚠️ Low: ${nearly.slice(0, 40).map(r => `${esc(r.title)} (${r.meta?.full || 0}F/${r.meta?.half || 0}H/${r.meta?.partial || 0}P)`).join(', ')}${nearly.length > 40 ? ` +${nearly.length - 40} more` : ''}` : '',
       ].filter(Boolean).join('\n')
     : 'Nothing low in the store.'
 

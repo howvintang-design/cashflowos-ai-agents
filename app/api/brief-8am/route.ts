@@ -21,13 +21,19 @@ export async function GET(req: Request) {
   const dry = new URL(req.url).searchParams.get('dry') === '1'
 
   // 1) Fresh data first. If the sync fails we still send, with a warning line.
-  const sync = await syncSheets('cron')
-  const inv = sync.sources.find(s => s.name === 'Inventory')
-  const syncNote = inv?.ok ? '' : `⚠️ Sheet sync problem: ${inv?.error || sync.sources[0]?.error || 'unknown'} (showing last saved data)`
+  //    Capped at 35s so a slow Google call can't eat the 60s budget and block the send.
+  type Sync = Awaited<ReturnType<typeof syncSheets>>
+  const timeout = new Promise<null>(r => setTimeout(() => r(null), 35_000))
+  const sync: Sync | null = await Promise.race([syncSheets('cron').catch(() => null), timeout])
+  const inv = sync?.sources.find(s => s.name === 'Inventory')
+  const syncNote = inv?.ok ? '' : `⚠️ Sheet sync ${sync ? `problem: ${inv?.error || sync.sources[0]?.error || 'unknown'}` : 'too slow'} (showing last saved data)`
 
   // 2) Build the message from Homicare records only.
   const rows = (await getRecords()).filter(r => (r.company ?? 'homicare') === 'homicare')
-  const text = buildMaterialsBrief(rows, mytDate(0), syncNote)
+  let text = buildMaterialsBrief(rows, mytDate(0), syncNote)
+  if (!rows.some(r => r.category === 'stock')) text += '\n\n⚠️ No stock data loaded. Check the app.'
+  // Telegram's limit is 4096 chars. Cut on a line break so no HTML tag is split.
+  if (text.length > 4000) text = text.slice(0, text.lastIndexOf('\n', 3950)) + '\n…(cut, see Tasks tab)'
   if (dry) return Response.json({ ok: true, dry: true, text, sync })
 
   // 3) Send to the owner. Report Telegram's answer so failures are visible.
@@ -41,9 +47,10 @@ export async function GET(req: Request) {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML' }),
-  })
+    signal: AbortSignal.timeout(10_000),
+  }).catch((e: any) => ({ json: async () => ({ ok: false, description: String(e?.message || e) }) }) as unknown as Response)
   const tg: any = await res.json().catch(() => ({}))
   const ok = !!tg.ok
-  await logRun('brief-8am', ok ? 'ok' : 'failed', { message_id: tg.result?.message_id, error: tg.description, sync_ok: sync.ok })
-  return Response.json({ ok, message_id: tg.result?.message_id ?? null, error: tg.description ?? null, sync_ok: sync.ok }, { status: ok ? 200 : 502 })
+  await logRun('brief-8am', ok ? 'ok' : 'failed', { message_id: tg.result?.message_id, error: tg.description, sync_ok: !!sync?.ok })
+  return Response.json({ ok, message_id: tg.result?.message_id ?? null, error: tg.description ?? null, sync_ok: !!sync?.ok }, { status: ok ? 200 : 502 })
 }
