@@ -12,9 +12,7 @@ import { can, companiesOf, COMPANIES, TAB_LIST } from '@/lib/permissions'
 import { supabase } from '@/lib/supabase'
 import { logoutAction } from './actions'
 import Icon from './_components/Icon'
-import { Public_Sans } from 'next/font/google'
 
-const font = Public_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' })
 
 export const metadata: Metadata = {
   title: 'HOMICARE',
@@ -41,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Not logged in (the login page): no sidebar, no bottom bar.
   if (!user) {
     return (
-      <html lang="en" className={font.className}>
+      <html lang="en">
         <body>{children}</body>
       </html>
     )
@@ -57,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const myCompanies = COMPANIES.filter(c => (companiesOf(user) as string[]).includes(c.key))
 
   return (
-    <html lang="en" className={font.className}>
+    <html lang="en">
       <body>
         <div className="app">
           {/* Desktop sidebar — hidden on phones (BottomNav takes over ≤768px). */}
