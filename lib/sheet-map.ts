@@ -333,6 +333,23 @@ export function mapTimeline(grid: Grid): SyncRow[] {
   return out
 }
 
+// "Equipment & Team by day" tab, top rows: "How Many We Own :" with counts under
+// the Compressor / Water Jet / Scaffolding / Ladder headers (999 = no limit).
+export function mapEquipmentOwned(grid: Grid): SyncRow[] {
+  const h = headerOf(grid, 'Compressor')
+  const ownRow = grid.find(r => norm(r?.[0]).startsWith('howmanyweown'))
+  if (!h || !ownRow) return []
+  const owned: Record<string, number> = {}
+  for (const [key, name] of [['compressor', 'Compressor'], ['water_jet', 'Water Jet'], ['scaffolding', 'Scaffolding'], ['ladder', 'Ladder']] as const) {
+    const n = money(at(ownRow, h.col(name)))
+    if (n > 0) owned[key] = n
+  }
+  return [{
+    category: 'equipment', title: 'Equipment owned', status: 'active', amount: 0, due_date: null, notes: null,
+    company: 'homicare', created_at: null, meta: { sync_key: 'equipment:owned', source: 'sheet:timeline', ...owned },
+  }]
+}
+
 // ============================================================
 // HOMICARE INVENTORY SYSTEM → stock + material moves
 // ============================================================

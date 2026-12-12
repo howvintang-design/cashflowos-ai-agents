@@ -4,6 +4,7 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { getVisibleRecords, requireTab } from '@/lib/auth'
 import { can, companyLabel } from '@/lib/permissions'
 import Icon from '@/app/_components/Icon'
+import { EQUIP, ownedOf, usageOn, equipText } from '@/lib/equipment'
 import CashChart, { Ring, type MonthPoint } from '@/app/_components/CashChart'
 
 export const dynamic = 'force-dynamic'
@@ -78,13 +79,18 @@ export default async function Dashboard() {
 
   const months = monthly(rows)
   const thisMonth = months[months.length - 1]
+  const profit = thisMonth.cashIn - thisMonth.cashOut
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
+  const monthKey = today.slice(0, 7)
+  const newLeads = rows.filter(r => r.category === 'lead' && String(r.meta?.date || r.created_at || '').startsWith(monthKey)).length
+  const monthEnd = monthKey + '-31'
+  const jobsThisMonth = rows.filter(r => r.category === 'task' && r.meta?.start && r.meta.start <= monthEnd && (r.due_date || r.meta.start) >= monthKey + '-01').length
   const recent = rows
     .filter(r => r.category === 'cash_in' || r.category === 'cash_out')
     .sort((a, b) => (dayOf(b) < dayOf(a) ? -1 : dayOf(b) > dayOf(a) ? 1 : 0))
     .slice(0, 6)
 
   // Jobs starting in the next 7 days (from the Daily Project Timeline sheet), plus ones on site today.
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
   const in7 = new Date(Date.parse(today + 'T00:00:00Z') + 7 * 86400000).toISOString().slice(0, 10)
   const jobs = can(user, 'tasks')
     ? rows
@@ -93,6 +99,9 @@ export default async function Dashboard() {
         .filter(j => j.start && ((j.start >= today && j.start <= in7) || (j.start < today && j.end >= today)))
         .sort((a, b) => (a.start < b.start ? -1 : 1))
     : null
+
+  const owned = ownedOf(rows)
+  const equipToday = usageOn(rows, today)
 
   const link = (tab: Parameters<typeof can>[1], href: string) => (can(user, tab) ? href : undefined)
   const first = user.display_name.split(' ')[0]
@@ -111,8 +120,9 @@ export default async function Dashboard() {
       <div className="dgrid">
         <div className="card welcome c5">
           <h2>Welcome back, {first} 👋</h2>
-          <p className="sub">Net cash so far</p>
-          <p className={`big${net < 0 ? ' neg' : ''}`}>{rm(net)}</p>
+          <p className="sub">Profit this month ({thisMonth.label})</p>
+          <p className={`big${profit < 0 ? ' neg' : ''}`}>{rm(profit)}</p>
+          <p className="sub" style={{ marginTop: -6 }}>In {rm(thisMonth.cashIn)} · Out {rm(thisMonth.cashOut)}</p>
           {link('cash-in', '/cash-in') ? <Link className="btn" href="/cash-in">View cash in</Link> : null}
           <svg className="welcome-art" viewBox="0 0 120 130" aria-hidden="true">
             <path d="M38 0h18l10 40H48Z" fill="#45D9DD" /><path d="M82 0H64L54 40h18Z" fill="#0E9AA0" />
@@ -122,12 +132,12 @@ export default async function Dashboard() {
         </div>
 
         <div className="card c7">
-          <div className="card-h"><h2>Statistics</h2><span className="sub">All time</span></div>
+          <div className="card-h"><h2>Statistics</h2><span className="sub">This month · {thisMonth.label}</span></div>
           <div className="stats4">
-            <StatItem icon="cashin" tone="teal" value={rm(cashIn)} label="Cash in" href={link('cash-in', '/cash-in')} />
-            <StatItem icon="cashout" tone="red" value={rm(cashOut)} label="Cash out" href={link('cash-out', '/cash-out')} />
-            <StatItem icon="customers" tone="blue" value={String(customers)} label="Customers" href={link('customers', '/customers')} />
-            <StatItem icon="leads" tone="orange" value={String(leadTotal)} label="Leads" href={link('leads', '/leads')} />
+            <StatItem icon="cashin" tone="teal" value={rm(thisMonth.cashIn)} label="Cash in" href={link('cash-in', '/cash-in')} />
+            <StatItem icon="cashout" tone="red" value={rm(thisMonth.cashOut)} label="Cash out" href={link('cash-out', '/cash-out')} />
+            <StatItem icon="leads" tone="orange" value={String(newLeads)} label="New leads" href={link('leads', '/leads')} />
+            <StatItem icon="tasks" tone="blue" value={String(jobsThisMonth)} label="Jobs" href={link('tasks', '/tasks')} />
           </div>
         </div>
       </div>
@@ -185,19 +195,21 @@ export default async function Dashboard() {
       </div>
 
       {jobs ? (
-        <div className="card" style={{ marginBottom: 22 }}>
+        <div className="dgrid">
+        <div className="card c8">
           <div className="card-h"><h2>Upcoming jobs</h2><span className="sub">Next 7 days · {jobs.length} job{jobs.length === 1 ? '' : 's'}</span></div>
           {jobs.length === 0 ? (
             <p className="l">No jobs starting in the next 7 days.</p>
           ) : (
             <table className="tbl" style={{ boxShadow: 'none' }}>
-              <thead><tr><th>Start</th><th>Job / site</th><th>Team</th><th>End</th></tr></thead>
+              <thead><tr><th>Start</th><th>Job / site</th><th>Team</th><th>Equipment</th><th>End</th></tr></thead>
               <tbody>
                 {jobs.slice(0, 10).map(({ r, start, end }) => (
                   <tr key={r.id}>
                     <td data-label="Start">{start < today ? <span className="pill open">on site now</span> : start}</td>
                     <td data-label="Job / site">{r.title}</td>
                     <td data-label="Team">{(r.meta?.owner as string) || <span style={{ color: 'var(--rust)' }}>no team</span>}</td>
+                    <td data-label="Equipment">{equipText(r) || '—'}</td>
                     <td data-label="End">{end || '—'}</td>
                   </tr>
                 ))}
@@ -205,6 +217,27 @@ export default async function Dashboard() {
             </table>
           )}
           {jobs.length > 10 ? <Link href="/tasks" className="linkbtn">See all in Tasks</Link> : null}
+        </div>
+        <div className="card c4">
+          <div className="card-h"><h2>Equipment today</h2><Link href="/tasks#equipment" className="sub">Next 14 days</Link></div>
+          {EQUIP.map(e => {
+            const used = equipToday.used[e.key]
+            const own = owned[e.key]
+            const over = own !== undefined && used > own
+            return (
+              <div className="stage" key={e.key}>
+                <div className="stage-top">
+                  <span>{e.label}</span>
+                  <b style={over ? { color: 'var(--rust)' } : undefined}>{used}{own !== undefined ? ` / ${own}` : ''}{over ? ' · short!' : ''}</b>
+                </div>
+                {own !== undefined ? <div className="stage-bar"><span style={{ width: `${Math.min(100, (used / own) * 100)}%` }} /></div> : null}
+              </div>
+            )
+          })}
+          {equipToday.jobs.filter(j => equipText(j)).map(j => (
+            <p key={j.id} className="rt-sub" style={{ margin: '6px 0 0' }}>{j.title}: {equipText(j)}</p>
+          ))}
+        </div>
         </div>
       ) : null}
 

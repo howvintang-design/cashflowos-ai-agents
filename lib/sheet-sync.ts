@@ -1,7 +1,7 @@
 import 'server-only'
 import { supabase } from './supabase'
 import { readRanges, sheetsConfigured } from './google-sheets'
-import { mapMasterList, mapTimeline, mapInventory, type SyncRow } from './sheet-map'
+import { mapMasterList, mapTimeline, mapEquipmentOwned, mapInventory, type SyncRow } from './sheet-map'
 import { logRun } from './runs'
 
 // Google Sheets are the master. Each morning (and on "Sync now") we read them and
@@ -35,8 +35,8 @@ const GROUPS: { name: string; sources: string[]; load: () => Promise<SyncRow[]> 
     name: 'Daily Project Timeline',
     sources: ['sheet:timeline'],
     load: async () => {
-      const r = await readRanges(SHEETS.timeline, ["'Daily Timeline'!A1:N3000"])
-      return mapTimeline(r["'Daily Timeline'!A1:N3000"])
+      const r = await readRanges(SHEETS.timeline, ["'Daily Timeline'!A1:N3000", "'Equipment & Team by day'!A1:F4"])
+      return [...mapTimeline(r["'Daily Timeline'!A1:N3000"]), ...mapEquipmentOwned(r["'Equipment & Team by day'!A1:F4"])]
     },
   },
   {
