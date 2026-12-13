@@ -42,7 +42,7 @@ export function parseVisit(summary = '', description = '', location = ''): { nam
 const N = '([\\d][\\d,]*(?:\\.\\d+)?)'
 const UNIT = '(sq\\.?\\s*ft|sqft|sf|ft2|kaki|units?|pcs?|nos?|m2|lots?)?'
 const PRICED = new RegExp(`^(.*?)[\\s,:=-]*${N}\\s*${UNIT}\\s*(?:@|x|×|\\*|at)\\s*(?:rm\\s*)?${N}\\s*(?:\\/\\s*\\w+|psf)?\\s*$`, 'i')
-const LUMP = new RegExp(`^(.*?)[\\s,:=-]*rm\\s*${N}\\s*$`, 'i')
+const LUMP = new RegExp(`^(.*?)[\\s,:=-]*rm\\s*${N}\\s*(?:lump\\s*-?\\s*sum|l\\/?s|nett?|only|total)?\\s*$`, 'i')
 
 function unitOf(u?: string): string {
   if (!u) return 'sqft'

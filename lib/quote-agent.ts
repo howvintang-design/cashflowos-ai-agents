@@ -217,11 +217,15 @@ export async function handleQuoteReply(msg: any): Promise<boolean> {
 
   const note = `Quotation ${q.meta.quote_no} · ${q.meta.customer} · ${money(total)} (${lines.length} item${lines.length === 1 ? '' : 's'})${revision > 1 ? ` · rev ${revision}` : ''}`
   const row = await propose({
-    agentKey: 'quotation', idempotencyKey: `quote:${q.id}:r${revision}`,
+    // Keyed on the Telegram message: a retry of the same reply is ignored, every new reply gets its own draft.
+    agentKey: 'quotation', idempotencyKey: `quote:${q.id}:m${msg.message_id ?? Date.now()}`,
     payload: { quote_id: q.id, revision, quote_no: q.meta.quote_no, customer: q.meta.customer, total, note },
     expiresInH: 24 * 14,
   })
-  if (!row) return true
+  if (!row) {
+    await sendMessage(chatId, `⚠️ ${esc(q.meta.quote_no)}: this reply was already handled. Send the items again as a new reply if you changed something.`)
+    return true
+  }
   const caption =
     `📝 <b>DRAFT quotation</b>${revision > 1 ? ` (revision ${revision})` : ''} — ${esc(q.meta.customer)}\n` +
     `${linesHtml(lines)}\n<b>Sub total ${money(total)}</b> · 50% deposit ${money(Math.round(total * 50) / 100)}` +
