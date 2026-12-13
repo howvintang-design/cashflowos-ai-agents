@@ -153,6 +153,10 @@ export function summarizeResult(result: any): string {
     const noun = result.category === 'task' ? 'task' : result.category === 'lead' ? 'lead' : result.category === 'cash_in' ? 'income' : 'record'
     return `✅ Added ${noun}: ${result.title}${result.record_id ? ` (#${result.record_id})` : ''}`
   }
+  if (result.kind === 'quote') {
+    return `🧾 ${result.quote_no} · ${result.customer} · ${rm(result.total)} — ${result.pdf_sent ? 'PDF sent to Telegram. Forward it to the customer.' : 'approved (PDF could not be sent; open it from Leads).'}`
+  }
+  if (result.kind === 'quote_draft') return `🧾 Draft quotation ${result.quote_no} started.`
   if (result.kind === 'record_updated') {
     return `✅ Updated ${result.title} → ${result.status}${result.record_id ? ` (#${result.record_id})` : ''}`
   }

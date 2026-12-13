@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { sendMessage } from '@/lib/telegram'
+import { ensureCalendarWatch } from '@/lib/calendar-watch'
 import { getRecords, getFunnel, rm, todayISO, type Rec } from '@/lib/records'
 import { propose, proposeAndNotify, runAutopilot } from '@/lib/actions'
 import { SCHEDULED, type ProposalDraft } from '@/agents/registry'
@@ -125,8 +126,12 @@ export async function GET(req: Request) {
     }
   }
 
+  // Keep the Google Calendar push channel alive (renews when < 2 days left).
+  const calendarWatch = await ensureCalendarWatch().catch(e => ({ renewed: false, error: String(e?.message || e) }))
+
   return Response.json({
     ok: true,
+    calendarWatch,
     sent,
     recipients: to.length,
     needs_yes: proposed.length,

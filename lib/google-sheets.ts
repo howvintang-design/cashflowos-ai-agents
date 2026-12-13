@@ -119,3 +119,15 @@ export async function readCalendar(calendarId: string, fromISO: string, toISO: s
   }
   return out
 }
+
+// Authenticated call to any Google API the robot's scopes allow (used for calendar watch).
+export async function googleFetch(url: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; body: any }> {
+  const token = await accessToken()
+  const res = await fetch(url, {
+    ...init,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init.headers || {}) },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  return { ok: res.ok, status: res.status, body }
+}

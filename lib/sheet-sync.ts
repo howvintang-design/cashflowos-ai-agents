@@ -1,6 +1,7 @@
 import 'server-only'
 import { supabase } from './supabase'
 import { readRanges, readCalendar, sheetsConfigured } from './google-sheets'
+import { runQuoteAgent } from './quote-agent'
 import { mapMasterList, mapTimeline, mapEquipmentOwned, mapInventory, mapCalendar, deriveCustomers, type SyncRow } from './sheet-map'
 import { logRun } from './runs'
 
@@ -150,18 +151,28 @@ export async function applyGroup(rows: SyncRow[], sources: string[]): Promise<Om
   return { rows: rows.length, added: inserts.length, updated: updates.length, removed: gone.length }
 }
 
-export async function syncSheets(trigger: 'cron' | 'button'): Promise<SyncReport> {
+export async function syncSheets(trigger: 'cron' | 'button' | 'calendar', only?: string[]): Promise<SyncReport> {
   const at = new Date().toISOString()
   if (!sheetsConfigured()) {
     return { ok: false, at, sources: [{ name: 'Google', ok: false, rows: 0, added: 0, updated: 0, removed: 0, error: 'GOOGLE_SERVICE_ACCOUNT_JSON is not set in Vercel yet.' }] }
   }
   const sources: SourceResult[] = []
   for (const g of GROUPS) {
+    if (only && !only.includes(g.name)) continue
     try {
       const rows = await g.load()
       sources.push({ name: g.name, ok: true, ...(await applyGroup(rows, g.sources)) })
     } catch (e: any) {
       sources.push({ name: g.name, ok: false, rows: 0, added: 0, updated: 0, removed: 0, error: String(e?.message || e) })
+    }
+  }
+  // New / changed site visits → Homicare quotation agent.
+  if (sources.find(s => s.name === 'Google Calendar')?.ok) {
+    try {
+      const q = await runQuoteAgent()
+      sources.push({ name: 'Quotations', ok: true, rows: 0, added: q.created, updated: q.updated + q.reminded, removed: q.cancelled })
+    } catch (e: any) {
+      sources.push({ name: 'Quotations', ok: false, rows: 0, added: 0, updated: 0, removed: 0, error: String(e?.message || e) })
     }
   }
   const report = { ok: sources.every(s => s.ok), at, sources }

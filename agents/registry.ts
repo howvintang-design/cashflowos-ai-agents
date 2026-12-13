@@ -41,6 +41,12 @@ export const AGENTS: AgentMeta[] = [
   },
   // ---- Gallery placeholders (fill from agents/gallery/*.md; all DRAFT-only) ----
   {
+    key: 'quotation',
+    label: 'Quotation (Homicare)',
+    emoji: '🧾',
+    autonomyNote: '🟢 Site visit booked → draft quote + asks for sqft & rate. 🟡 Revised quote waits for your YES. ✅ YES → PDF to Telegram. Never messages customers.',
+  },
+  {
     key: 'overdue-invoice',
     label: 'Overdue-Invoice Chaser',
     emoji: '💸',
@@ -98,6 +104,7 @@ export const AGENTS: AgentMeta[] = [
 // ------------------------------------------------------------
 import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { logRun } from '@/lib/runs'
+import { createDraftQuote, approveQuote } from '@/lib/quote-agent'
 
 export type Executor = (payload: any) => Promise<any>
 
@@ -269,6 +276,9 @@ export const EXECUTORS: Record<string, Executor> = {
   'lead-status': (p) => writeRecord('lead-status', p),
   // The gallery agents — all DRAFT-only (a human sends).
   'overdue-invoice': (p) => draftOnly('overdue-invoice', p),
+  // Homicare quotations: 🟢 draft from a calendar site visit, 🟡 approved quote → PDF.
+  'quote-draft': (p) => createDraftQuote(p),
+  quotation: (p) => approveQuote(p),
   'cold-lead': (p) => draftOnly('cold-lead', p),
   'content-approval': (p) => draftOnly('content-approval', p),
   'leave-claim': (p) => draftOnly('leave-claim', p),

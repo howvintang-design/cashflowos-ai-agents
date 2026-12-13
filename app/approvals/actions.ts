@@ -14,6 +14,7 @@ import { claim, executeClaimed, summarizeResult } from '@/lib/actions'
 import { editMessageReplyMarkup, sendMessage } from '@/lib/telegram'
 import { logRun } from '@/lib/runs'
 import { getCurrentUser } from '@/lib/auth'
+import { onQuoteRejected } from '@/lib/quote-agent'
 
 // Only the owner may approve or reject money actions — re-checked here on the server.
 async function ownerOnly(): Promise<boolean> {
@@ -63,6 +64,7 @@ export async function rejectAction(id: number): Promise<{ ok: boolean; message: 
     await editMessageReplyMarkup(claimed.notify_chat_id, claimed.notify_message_id)
     await sendMessage(claimed.notify_chat_id, '❌ Rejected in the app — nothing was done.')
   }
+  await onQuoteRejected(claimed).catch(() => {})
   await logRun(claimed.agent_key, 'rejected', { action_id: id, by: approverId() ?? 'app' })
   revalidatePath('/approvals')
   return { ok: true, message: 'Rejected — nothing was done.' }

@@ -18,6 +18,7 @@ import { BOT_ACTION_TOOLS, ACTION_TOOL_NAMES, runBotAction } from '@/lib/bot-act
 import { SCHEDULED } from '@/agents/registry'
 import { jarvisIdentity, jarvisName } from '@/jarvis/config'
 import { logRun } from '@/lib/runs'
+import { handleQuoteReply, onQuoteRejected } from '@/lib/quote-agent'
 
 // 🔒 Don't edit — this keeps your robot safe.
 // The Telegram brain + hands. This ONE webhook does three jobs:
@@ -163,6 +164,7 @@ async function handleCallback(cb: any): Promise<Response> {
       if (chatId && messageId) await editMessageReplyMarkup(chatId, messageId)
       return Response.json({ ok: true })
     }
+    await onQuoteRejected(claimed).catch(e => console.error('[CFO] quote reject hook:', e))
     await answerCallbackQuery(cbId, 'Rejected ❌')
     if (chatId && messageId) await editMessageReplyMarkup(chatId, messageId)
     await logRun(claimed.agent_key, 'rejected', { action_id: actionId, by: fromId })
@@ -224,6 +226,10 @@ async function handleMessage(msg: any): Promise<Response> {
 
   const text: string = (msg.text || '').trim()
   if (!text) return Response.json({ ok: true })
+
+  // A reply to a quotation message = the sqft & rate for that quote.
+  if (msg.reply_to_message && (await handleQuoteReply(msg).catch(e => { console.error('[CFO] quote reply:', e); return false })))
+    return Response.json({ ok: true })
 
   if (text.toLowerCase() === '/start' || text.toLowerCase() === '/help') {
     await sendMessage(chatId, HELP_CARD)
