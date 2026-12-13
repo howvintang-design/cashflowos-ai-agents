@@ -54,15 +54,18 @@ function unitOf(u?: string): string {
   return 'lot'
 }
 
-export function parseLines(text: string): { lines: QuoteLine[]; unread: string[]; remark: string } {
+export function parseLines(text: string): { lines: QuoteLine[]; unread: string[]; remark: string; scope: string[] } {
   const lines: QuoteLine[] = []
   const unread: string[] = []
   const remarks: string[] = []
+  const scope: string[] = []
   for (const raw of text.split(/\r?\n/)) {
     const l = raw.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').trim()
     if (!l) continue
     const rem = l.match(/^(remarks?|notes?|nota)\s*[:=-]\s*(.+)$/i)
     if (rem) { remarks.push(rem[2].trim()); continue }
+    const sc = l.match(/^(scope(?:\s*of\s*work)?)\s*[:=-]\s*(.+)$/i)
+    if (sc) { scope.push(...sc[2].split(/\s*[;,]\s*/).filter(Boolean)); continue }
     const p = l.match(PRICED)
     if (p) {
       const qty = num(p[2]), rate = num(p[4])
@@ -81,7 +84,7 @@ export function parseLines(text: string): { lines: QuoteLine[]; unread: string[]
     }
     unread.push(l)
   }
-  return { lines, unread, remark: remarks.join(' ') }
+  return { lines, unread, remark: remarks.join(' '), scope }
 }
 
 export const totalOf = (lines: QuoteLine[]) => r2(lines.reduce((s, l) => s + l.amount, 0))
@@ -103,5 +106,14 @@ export function linesHtml(lines: QuoteLine[]): string {
 }
 
 export const HOW_TO_REPLY =
-  'After the visit, <b>reply to this message</b> with one item per line, e.g.\n' +
-  '<code>Living hall 450 sqft @ 8.50\nKitchen 120 sqft x 12\nStaircase 2 units x 350\nTransport RM 300\nDiscount RM 200\nRemark: 3 coats, 5 days work</code>'
+  '<b>Reply to this message</b> with one item per line, e.g.\n' +
+  '<code>Living hall wall 450 sqft @ 8.50\nFence 120 sqft x 12\nPillar 2 units x 350\nTransport RM 300\nDiscount RM 200\nScope: Spray Coating Works\nRemark: 3 coats, 5 days work</code>'
+
+// Turn saved lines back into reply text, so Modify can be copied, edited and sent back.
+export function linesToText(lines: QuoteLine[], scope?: string[], remark?: string): string {
+  const rows = lines.map(l =>
+    l.unit === 'lot' && l.qty === 1 ? `${l.desc} RM ${Math.abs(l.amount)}` : `${l.desc} ${l.qty} ${l.unit === 'unit' ? 'units' : l.unit} @ ${l.rate}`)
+  if (scope?.length) rows.push(`Scope: ${scope.join('; ')}`)
+  if (remark) rows.push(`Remark: ${remark}`)
+  return rows.join('\n')
+}

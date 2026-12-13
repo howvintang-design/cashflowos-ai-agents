@@ -18,7 +18,7 @@ import { BOT_ACTION_TOOLS, ACTION_TOOL_NAMES, runBotAction } from '@/lib/bot-act
 import { SCHEDULED } from '@/agents/registry'
 import { jarvisIdentity, jarvisName } from '@/jarvis/config'
 import { logRun } from '@/lib/runs'
-import { handleQuoteReply, onQuoteRejected } from '@/lib/quote-agent'
+import { handleQuoteReply, onQuoteRejected, handleQuoteButton } from '@/lib/quote-agent'
 
 // 🔒 Don't edit — this keeps your robot safe.
 // The Telegram brain + hands. This ONE webhook does three jobs:
@@ -146,6 +146,12 @@ async function handleCallback(cb: any): Promise<Response> {
   // Allowlist on the TAPPER's id — fail closed, and echo the id so they can add it.
   if (!isAllowed(fromId)) {
     await answerCallbackQuery(cbId, `Not authorized (your id: ${fromId})`)
+    return Response.json({ ok: true })
+  }
+
+  // Quotation buttons: Do now / Remind me tomorrow / Modify.
+  if (/^q(do|snz|mod):/.test(data)) {
+    await handleQuoteButton(cb).catch(async e => { console.error('[CFO] quote button:', e); await answerCallbackQuery(cbId, 'Something went wrong.') })
     return Response.json({ ok: true })
   }
 

@@ -1,6 +1,7 @@
 import { getRecords } from '@/lib/records'
 import { buildMaterialsBrief, mytDate } from '@/lib/materials-brief'
 import { syncSheets } from '@/lib/sheet-sync'
+import { runQuoteMorning } from '@/lib/quote-agent'
 import { logRun } from '@/lib/runs'
 
 // 8:00am Malaysia materials brief → Telegram.
@@ -51,6 +52,8 @@ export async function GET(req: Request) {
   }).catch((e: any) => ({ json: async () => ({ ok: false, description: String(e?.message || e) }) }) as unknown as Response)
   const tg: any = await res.json().catch(() => ({}))
   const ok = !!tg.ok
+  // Homicare quotations: day-after-visit "Do now / Remind me tomorrow" prompts.
+  const quotes = await runQuoteMorning().catch((e: any) => ({ nudged: 0, error: String(e?.message || e) }))
   await logRun('brief-8am', ok ? 'ok' : 'failed', { message_id: tg.result?.message_id, error: tg.description, sync_ok: !!sync?.ok })
-  return Response.json({ ok, message_id: tg.result?.message_id ?? null, error: tg.description ?? null, sync_ok: !!sync?.ok }, { status: ok ? 200 : 502 })
+  return Response.json({ ok, message_id: tg.result?.message_id ?? null, error: tg.description ?? null, sync_ok: !!sync?.ok, quotes }, { status: ok ? 200 : 502 })
 }
