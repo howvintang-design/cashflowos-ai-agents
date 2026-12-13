@@ -33,12 +33,14 @@ function nextFollowUp(r: Rec): string {
 
 export default async function Leads() {
   const { rows: rows, canEdit, companies, defaultCompany } = await tabContext('leads')
-  const leads = rows.filter(r => r.category === 'lead')
+  const leads = rows
+    .filter(r => r.category === 'lead')
+    .sort((a, b) => String(a.meta?.start || a.due_date || '').localeCompare(String(b.meta?.start || b.due_date || '')))
 
   return (
     <>
       <div className="ph-row"><h1 className="ph">Leads 🎯</h1>{canEdit ? <RecordForm category="lead" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
-      <p className="cap">Your funnel: new → appointment → closed → nurture.</p>
+      <p className="cap">Site visits come from the homicare.sb@gmail.com Google Calendar and land in Appointment.</p>
 
       {leads.length === 0 ? (
         <Empty label="leads" />
@@ -57,8 +59,17 @@ export default async function Leads() {
                   inCol.map(r => (
                     <div className="kc" key={r.id}>
                       <p className="t">{r.title}</p>
-                      <p className="s">Potential: {rm(potential(r))}</p>
-                      <p className="s">Next: {nextFollowUp(r)}</p>
+                      {r.meta?.source === 'calendar:homicare' ? (
+                        <>
+                          <p className="s">📅 {r.due_date}{r.meta?.time ? ` · ${r.meta.time}` : ''}</p>
+                          {r.meta?.location ? <p className="s">📍 {String(r.meta.location)}</p> : null}
+                        </>
+                      ) : (
+                        <>
+                          <p className="s">Potential: {rm(potential(r))}</p>
+                          <p className="s">Next: {nextFollowUp(r)}</p>
+                        </>
+                      )}
                       <p className="s">{companyLabel((r as any).company)}{canEdit ? <> · {canEdit ? <RecordForm category="lead" companies={companies} record={r} /> : null}</> : null}</p>
                     </div>
                   ))

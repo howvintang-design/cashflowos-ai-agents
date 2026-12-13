@@ -27,7 +27,7 @@ export default async function Customers() {
   return (
     <>
       <div className="ph-row"><h1 className="ph">Customers 🤝</h1>{canEdit ? <RecordForm category="customer" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
-      <p className="cap">Who's bought — what they owe, last touch, next action.</p>
+      <p className="cap">Customers who still owe money, or whose job is in progress on the Daily Project Timeline.</p>
 
       {customers.length === 0 ? (
         <Empty label="customers" />

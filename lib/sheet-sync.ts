@@ -1,7 +1,7 @@
 import 'server-only'
 import { supabase } from './supabase'
-import { readRanges, sheetsConfigured } from './google-sheets'
-import { mapMasterList, mapTimeline, mapEquipmentOwned, mapInventory, type SyncRow } from './sheet-map'
+import { readRanges, readCalendar, sheetsConfigured } from './google-sheets'
+import { mapMasterList, mapTimeline, mapEquipmentOwned, mapInventory, mapCalendar, deriveCustomers, type SyncRow } from './sheet-map'
 import { logRun } from './runs'
 
 // Google Sheets are the master. Each morning (and on "Sync now") we read them and
@@ -15,6 +15,8 @@ export const SHEETS = {
   inventory: process.env.SHEET_INVENTORY_ID || '1lGc7u4hR3dQDjJaNqRSEwkTZ7hHVI0IyUm4gBSRTdcI',
 }
 
+export const CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || 'homicare.sb@gmail.com'
+
 type SourceResult = { name: string; ok: boolean; rows: number; added: number; updated: number; removed: number; error?: string }
 export type SyncReport = { ok: boolean; at: string; sources: SourceResult[] }
 
@@ -22,13 +24,13 @@ export type SyncReport = { ok: boolean; at: string; sources: SourceResult[] }
 const GROUPS: { name: string; sources: string[]; load: () => Promise<SyncRow[]> }[] = [
   {
     name: 'Master list',
-    sources: ['sheet:enquiries', 'sheet:quotation', 'sheet:invoice', 'sheet:inv_mec'],
+    // Only the money tabs. Enquiries + quotations are not imported (owner's choice);
+    // customers are built further down from pending money + jobs in progress.
+    sources: ['sheet:invoice', 'sheet:inv_mec'],
     load: async () => {
-      const r = await readRanges(SHEETS.master, ["'ENQUIRIES UPDATE'!A:H", 'QUOTATION!A:K', 'INVOICE!A:AF', "'INV MEC'!A:M"])
-      return mapMasterList({
-        enquiries: r["'ENQUIRIES UPDATE'!A:H"], quotation: r['QUOTATION!A:K'],
-        invoice: r['INVOICE!A:AF'], invMec: r["'INV MEC'!A:M"],
-      })
+      const r = await readRanges(SHEETS.master, ['INVOICE!A:AF', "'INV MEC'!A:M"])
+      return mapMasterList({ enquiries: [], quotation: [], invoice: r['INVOICE!A:AF'], invMec: r["'INV MEC'!A:M"] })
+        .filter(x => x.category !== 'customer')
     },
   },
   {
@@ -45,6 +47,31 @@ const GROUPS: { name: string; sources: string[]; load: () => Promise<SyncRow[]> 
     load: async () => {
       const r = await readRanges(SHEETS.inventory, ['ITEMS!A:F', 'LOCATIONS!A:C', 'STOCK!A:F', 'TRANSACTIONS!A:Z'])
       return mapInventory({ items: r['ITEMS!A:F'], locations: r['LOCATIONS!A:C'], stock: r['STOCK!A:F'], transactions: r['TRANSACTIONS!A:Z'] })
+    },
+  },
+  {
+    name: 'Google Calendar',
+    sources: ['calendar:homicare'],
+    load: async () => {
+      // Upcoming site visits: today (Malaysia) to 60 days ahead.
+      const from = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }) + 'T00:00:00+08:00')
+      const to = new Date(from.getTime() + 60 * 86400000)
+      const events = await readCalendar(CALENDAR_ID, from.toISOString(), to.toISOString())
+      return mapCalendar(events, CALENDAR_ID)
+    },
+  },
+  {
+    // Runs last: reads the money + jobs just synced above.
+    name: 'Customers',
+    sources: ['derived:customers'],
+    load: async () => {
+      const pick = 'title,status,amount,due_date,meta'
+      const [bal, jobs] = await Promise.all([
+        supabase.from('records').select(pick).eq('category', 'cash_in').in('status', ['pending', 'overdue']).in('meta->>source', ['sheet:invoice', 'sheet:inv_mec']),
+        supabase.from('records').select(pick).eq('category', 'task').eq('meta->>source', 'sheet:timeline').neq('status', 'done'),
+      ])
+      if (bal.error || jobs.error) throw new Error(`read: ${(bal.error || jobs.error)!.message}`)
+      return deriveCustomers((bal.data ?? []) as any[], (jobs.data ?? []) as any[])
     },
   },
 ]

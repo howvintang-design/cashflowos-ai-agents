@@ -82,7 +82,13 @@ export default async function Dashboard() {
   const lastMonth = months[months.length - 2]
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
   const monthKey = today.slice(0, 7)
-  const newLeads = rows.filter(r => r.category === 'lead' && String(r.meta?.date || r.created_at || '').startsWith(monthKey)).length
+  // Site visits from homicare.sb's Google Calendar (Leads at stage 'appointment').
+  const visits = rows
+    .filter(r => r.category === 'lead' && (r.status || '').toLowerCase() === 'appointment' && (r.due_date || '') >= today)
+    .sort((a, b) => String(a.meta?.start || a.due_date).localeCompare(String(b.meta?.start || b.due_date)))
+  const custRows = rows.filter(r => r.category === 'customer')
+  const custOwe = custRows.filter(r => Number(r.meta?.owes || 0) > 0).length
+  const custJob = custRows.filter(r => r.meta?.job).length
   const monthEnd = monthKey + '-31'
   const jobsThisMonth = rows.filter(r => r.category === 'task' && r.meta?.start && r.meta.start <= monthEnd && (r.due_date || r.meta.start) >= monthKey + '-01').length
   // Pending payments, aged from the job's finish date (or the last payment if no finish date).
@@ -152,7 +158,7 @@ export default async function Dashboard() {
           <div className="stats4">
             <StatItem icon="cashin" tone="teal" value={rm(thisMonth.cashIn)} label="Collected" href={link('cash-in', '/cash-in')} />
             <StatItem icon="clock" tone="red" value={rm(owed)} label="Pending payment" href={link('cash-in', '/cash-in')} />
-            <StatItem icon="leads" tone="orange" value={String(newLeads)} label="New leads" href={link('leads', '/leads')} />
+            <StatItem icon="leads" tone="orange" value={String(visits.length)} label="Site visits ahead" href={link('leads', '/leads')} />
             <StatItem icon="tasks" tone="blue" value={String(jobsThisMonth)} label="Jobs" href={link('tasks', '/tasks')} />
           </div>
         </div>
@@ -182,15 +188,10 @@ export default async function Dashboard() {
             )}
           </div>
           <div className="card">
-            <div className="card-h"><h2>Close rate</h2><span className="sub">Leads → closed</span></div>
-            <div className="ring-wrap">
-              <div>
-                <p className="v">{funnel.closed} closed</p>
-                <p className="l">out of {leadTotal} leads</p>
-                <p className="l" style={{ marginTop: 10 }}>{funnel.appointments} appointments booked</p>
-              </div>
-              <Ring pct={closeRate} />
-            </div>
+            <div className="card-h"><h2>Customers</h2>{link('customers', '/customers') ? <Link href="/customers" className="sub">Open</Link> : null}</div>
+            <p className="v">{custRows.length} active</p>
+            <p className="l">{custOwe} still owe money</p>
+            <p className="l">{custJob} with a job on the timeline</p>
           </div>
         </div>
 
@@ -294,13 +295,16 @@ export default async function Dashboard() {
         </div>
 
         <div className="card c4">
-          <div className="card-h"><h2>Lead funnel</h2><span className="sub">{funnel.views.toLocaleString('en-MY')} views</span></div>
-          {stages.map((s, i) => (
-            <div className="stage" key={s.label}>
-              <div className="stage-top"><span>{s.label}</span><b>{s.v}{i > 0 ? <span className="rt-sub"> · {funnel.pct[i]}% of previous</span> : null}</b></div>
-              <div className="stage-bar"><span style={{ width: `${(s.v / stageMax) * 100}%` }} /></div>
+          <div className="card-h"><h2>Site visits</h2><span className="sub">From Google Calendar</span></div>
+          {visits.length === 0 ? (
+            <p className="l">No site visits booked. Add them to the homicare.sb@gmail.com calendar.</p>
+          ) : visits.slice(0, 8).map(v => (
+            <div key={v.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
+              <span className="rt-title">{v.title}</span><br />
+              <span className="rt-sub">{v.due_date}{v.meta?.time ? ` · ${v.meta.time}` : ''}{v.meta?.location ? ` · ${String(v.meta.location).slice(0, 40)}` : ''}</span>
             </div>
           ))}
+          {visits.length > 8 && link('leads', '/leads') ? <Link href="/leads" className="linkbtn">See all {visits.length}</Link> : null}
         </div>
       </div>
     </>

@@ -429,3 +429,100 @@ export function mapInventory(g: { items: Grid; locations: Grid; stock: Grid; tra
   }
   return out
 }
+
+// ============================================================
+// Google Calendar (homicare.sb@gmail.com) → site visit appointments (Leads)
+// Every timed event on that calendar counts as a site visit. All-day events
+// (holidays, reminders) and cancelled events are skipped.
+// ============================================================
+type CalEventLite = { id: string; summary?: string; description?: string; location?: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } }
+
+export function mapCalendar(events: CalEventLite[], calendarId: string): SyncRow[] {
+  const out: SyncRow[] = []
+  for (const e of events) {
+    const start = e.start?.dateTime
+    if (!start || e.status === 'cancelled') continue
+    const day = new Date(start).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
+    const time = new Date(start).toLocaleTimeString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit' })
+    out.push({
+      category: 'lead',
+      title: txt(e.summary ?? null) || 'Site visit',
+      status: 'appointment',
+      amount: 0,
+      due_date: day,
+      notes: txt(e.description ?? null).slice(0, 500) || null,
+      company: 'homicare',
+      created_at: start,
+      meta: {
+        sync_key: `cal:${e.id}`, source: 'calendar:homicare', calendar: calendarId,
+        date: day, time, start, end: e.end?.dateTime, location: txt(e.location ?? null) || undefined,
+        next: `Site visit ${day} ${time}`, source_label: 'Google Calendar',
+      },
+    })
+  }
+  return out
+}
+
+// ============================================================
+// Customers = people who still owe money (invoice balances) or whose job is
+// in progress on the Daily Project Timeline. Built from records already synced.
+// ============================================================
+type RecLite = { title: string; status: string; amount: number; due_date: string | null; meta: Record<string, any> }
+
+const TITLES = /^(mr|mrs|ms|miss|madam|mdm|datuk|dato|datin|dr|tan sri|puan|encik|en)\b\.?\s*/i
+function personKey(name: string): string {
+  let n = name.replace(/^\([^)]*\)\s*/, '').split('@')[0].trim().toLowerCase()
+  for (let i = 0; i < 2; i++) n = n.replace(TITLES, '')
+  return (n.match(/[a-z]+/) ?? [''])[0]
+}
+
+export function deriveCustomers(balances: RecLite[], jobs: RecLite[]): SyncRow[] {
+  type Cu = { name: string; phone: string; site: string; owes: number; invoices: string[]; oldest: string | null; job?: RecLite }
+  const byKey = new Map<string, Cu>()
+  for (const b of balances) {
+    const name = String(b.meta?.customer || b.title)
+    const k = digits(b.meta?.phone) || name.toLowerCase()
+    const cu = byKey.get(k) ?? { name, phone: String(b.meta?.phone || ''), site: String(b.meta?.site || ''), owes: 0, invoices: [], oldest: null }
+    cu.owes += Number(b.amount || 0)
+    if (b.meta?.inv_no) cu.invoices.push(String(b.meta.inv_no))
+    const since = b.due_date || b.meta?.last_paid || null
+    if (since && (!cu.oldest || since < cu.oldest)) cu.oldest = since
+    byKey.set(k, cu)
+  }
+  // Attach each job in progress to the owing customer with the same first name, if exactly one matches.
+  const out: SyncRow[] = []
+  const extraJobs: RecLite[] = []
+  for (const j of jobs) {
+    const pk = personKey(j.title)
+    const matches = pk ? [...byKey.values()].filter(c => personKey(c.name) === pk && !c.job) : []
+    if (matches.length === 1) matches[0].job = j
+    else extraJobs.push(j)
+  }
+  const jobMeta = (j?: RecLite) => (j ? {
+    job: j.title, job_stage: j.meta?.stage, job_start: j.meta?.start, job_end: j.due_date ?? undefined, team: j.meta?.owner,
+  } : {})
+  for (const [k, cu] of byKey) {
+    out.push({
+      category: 'customer', title: cu.name, status: 'active', amount: 0, due_date: null, notes: null,
+      company: 'homicare', created_at: tsOf(cu.oldest),
+      meta: {
+        sync_key: `cust:${k}`, source: 'derived:customers', owes: Math.round(cu.owes * 100) / 100,
+        phone: cu.phone || undefined, site: cu.site || undefined, invoices: cu.invoices.join(', ') || undefined,
+        last_touch: cu.oldest ?? undefined,
+        next: cu.job ? `Job ${cu.job.meta?.stage || 'in progress'} · collect ${Math.round(cu.owes)}` : `Collect RM ${Math.round(cu.owes).toLocaleString('en-MY')}`,
+        ...jobMeta(cu.job),
+      },
+    })
+  }
+  for (const j of extraJobs) {
+    out.push({
+      category: 'customer', title: j.title.replace(/^\([^)]*\)\s*/, ''), status: 'active', amount: 0, due_date: null, notes: null,
+      company: 'homicare', created_at: tsOf(j.meta?.start ?? null),
+      meta: {
+        sync_key: `cust-job:${j.meta?.sync_key ?? j.title}`, source: 'derived:customers', owes: 0,
+        next: `Job ${j.meta?.stage || 'in progress'}${j.due_date ? ` till ${j.due_date}` : ''}`, ...jobMeta(j),
+      },
+    })
+  }
+  return out
+}

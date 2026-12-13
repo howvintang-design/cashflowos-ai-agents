@@ -36,7 +36,7 @@ async function accessToken(): Promise<string> {
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
   const claim = b64url(JSON.stringify({
     iss: key.client_email,
-    scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+    scope: 'https://www.googleapis.com/auth/spreadsheets.readonly https://www.googleapis.com/auth/calendar.readonly',
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
     exp: now + 3600,
@@ -78,5 +78,44 @@ export async function readRanges(spreadsheetId: string, ranges: string[]): Promi
   }
   const out: Record<string, Grid> = {}
   ranges.forEach((r, i) => { out[r] = (j.valueRanges?.[i]?.values ?? []) as Grid })
+  return out
+}
+
+// ---- Google Calendar (read-only) ----------------------------------------
+// The calendar owner shares the calendar with the robot email
+// ("See all event details"). calendarId is the owner's email for their main calendar.
+export type CalEvent = {
+  id: string
+  summary?: string
+  description?: string
+  location?: string
+  status?: string
+  start?: { dateTime?: string; date?: string }
+  end?: { dateTime?: string; date?: string }
+}
+
+export async function readCalendar(calendarId: string, fromISO: string, toISO: string): Promise<CalEvent[]> {
+  const token = await accessToken()
+  const out: CalEvent[] = []
+  let pageToken = ''
+  for (let i = 0; i < 10; i++) {
+    const qs = new URLSearchParams({ timeMin: fromISO, timeMax: toISO, singleEvents: 'true', orderBy: 'startTime', maxResults: '250' })
+    if (pageToken) qs.set('pageToken', pageToken)
+    const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${qs}`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+    const j: any = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      const msg = j?.error?.message || String(res.status)
+      if (res.status === 403 || res.status === 404) {
+        throw new Error(`No access to calendar ${calendarId}. Share it with ${robotEmail()} ("See all event details"), and enable the Google Calendar API. (${msg})`)
+      }
+      throw new Error(`Calendar read failed: ${msg}`)
+    }
+    out.push(...((j.items ?? []) as CalEvent[]))
+    pageToken = j.nextPageToken || ''
+    if (!pageToken) break
+  }
   return out
 }
