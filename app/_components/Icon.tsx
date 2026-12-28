@@ -15,6 +15,7 @@ const P: Record<string, React.ReactNode> = {
   logout: <><path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>,
   trend: <><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   wallet: <><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6" /><circle cx="16.5" cy="13.5" r="1.2" /></>,
+  machine: <><path d="M2.5 16V7h11v9" /><path d="M13.5 10h4l4 3.5V16h-2" /><path d="M9 16h6" /><circle cx="6.5" cy="17" r="2.2" /><circle cx="17.3" cy="17" r="2.2" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   more: <><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></>,
 }
@@ -32,7 +33,7 @@ export default function Icon({ name, size = 20, className }: { name: string; siz
 
 // Which icon each tab uses (sidebar, bottom bar, More sheet).
 export const TAB_ICON: Record<string, string> = {
-  '/': 'home', '/sales': 'cashin', '/cash-out': 'cashout',
+  '/': 'home', '/payment': 'cashin', '/machineries': 'machine', '/cash-out': 'cashout',
   '/content': 'content', '/tasks': 'tasks', '/approvals': 'approvals', '/employees': 'bot', '/vault': 'vault',
   '/admin': 'shield', '/account': 'user',
 }

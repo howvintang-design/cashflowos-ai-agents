@@ -492,3 +492,30 @@ body { font-size: 15px; }
 .rt-sub { font-size: 12px; color: var(--ink-faint); }
 .amt-in { color: #1E9E57; font-weight: 600; }
 .amt-out { color: #D23D3E; font-weight: 600; }
+
+/* ---- Machineries timeline ---- */
+.mt-scroll { overflow-x: auto; --mt-name: 190px; }
+.mt { display: grid; min-width: 970px; font-size: 13px; }
+.mt-name { position: sticky; left: 0; z-index: 2; background: var(--card); padding: 6px 10px 6px 0; min-width: 0; }
+.mt-head { color: var(--ink-soft); font-size: 12px; align-self: stretch; display: flex; align-items: end; }
+.mt-day { text-align: center; font-size: 11px; color: var(--ink-soft); padding: 6px 2px; }
+.mt-day b { display: block; font-size: 12px; color: var(--ink); font-weight: 600; }
+.mt-day.today { background: var(--clay-tint); border-radius: 8px 8px 0 0; }
+.mt-type { border-top: 1px solid var(--line-2); padding-top: 12px; display: flex; justify-content: space-between; gap: 6px; }
+.mt-type span { color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
+.mt-use { border-top: 1px solid var(--line-2); padding: 12px 2px 6px; text-align: center; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.mt-use.none { color: var(--ink-soft); font-weight: 400; }
+.mt-use.short { background: #C93536; color: #fff; }
+.mt-site { font-size: 12.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
+.mt-site.faint { color: var(--ink-soft); }
+.mt-row { display: grid; align-items: center; min-height: 34px; background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / calc(100% / 15) 100%; }
+.mt-bar { margin: 0 2px; height: 26px; border-radius: 5px; background: #0A7C81; border: 1px solid #0A7C81; color: #fff; display: flex; align-items: center; gap: 7px; padding: 0 8px; min-width: 0; overflow: hidden; font-size: 12px; }
+.mt-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mt-bar.soon { background: #D9F0F1; color: var(--ink); }
+.mt-legend { display: inline-flex; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--ink-soft); flex-wrap: wrap; } .mt-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mt-legend i { width: 14px; height: 12px; border-radius: 3px; border: 1px solid #0A7C81; }
+.mt-legend i.on { background: #0A7C81; } .mt-legend i.soon { background: #D9F0F1; } .mt-legend i.short { background: #C93536; border-color: #C93536; }
+.mt-alert { background: #FDECEC; border-left: 4px solid #C93536; border-radius: 8px; padding: 14px 18px; margin: 0 0 20px; color: var(--ink); font-size: 14px; display: block; text-decoration: none; }
+.mt-alert ul { margin: 8px 0 0; padding-left: 18px; } .mt-alert li { margin: 4px 0; }
+.mt-ok { background: var(--card); border-left: 4px solid #1E9E57; border-radius: 8px; padding: 12px 18px; margin: 0 0 20px; font-size: 14px; box-shadow: var(--shadow); }
+@media (max-width: 768px) { .mt-scroll { --mt-name: 112px; } .mt { min-width: 900px; } .mt-type { display: block; } .mt-type span { display: block; } }

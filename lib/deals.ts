@@ -1,5 +1,5 @@
 // The money rules for Homicare, in one place (dashboard, morning brief, bot and
-// Sales tab all use this). Pure functions, no network.
+// Payment tab all use this). Pure functions, no network.
 //
 //  • Sales this month  = the WHOLE invoice total of every deal whose deposit (first
 //                        payment) landed in the month. Balance paid later doesn't move it.

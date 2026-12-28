@@ -1,4 +1,4 @@
-// 👉 The Sales tab: money still to collect. Two lists only — Pending payment (job
+// 👉 The Payment tab: money still to collect. Two lists only — Pending payment (job
 // ongoing / completed) and Yet to start. Fully paid jobs are not listed. The rules
 // live in lib/deals.ts, so this always matches the Dashboard.
 import { rm, type Rec } from '@/lib/records'
@@ -16,8 +16,8 @@ const Customer = ({ r }: { r: Rec }) => (
   </>
 )
 
-export default async function Sales() {
-  const { rows, canEdit, companies, defaultCompany } = await tabContext('sales')
+export default async function Payment() {
+  const { rows, canEdit, companies, defaultCompany } = await tabContext('payment')
   const owed = splitOwed(rows)
   const pending = owed.pending.map(x => ({ ...x, ...owedDays(x.r) })).sort((a, b) => (b.days ?? -1) - (a.days ?? -1))
   const notStarted = [...owed.notStarted].sort((a, b) => Number(b.r.amount) - Number(a.r.amount))
@@ -26,7 +26,7 @@ export default async function Sales() {
 
   return (
     <>
-      <div className="ph-row"><h1 className="ph">Sales 💰</h1>{canEdit ? <RecordForm category="cash_in" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
+      <div className="ph-row"><h1 className="ph">Payment 💰</h1>{canEdit ? <RecordForm category="cash_in" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
       <p className="cap">Money still to collect. Fully paid jobs are not listed.</p>
 
       <div className="grid">

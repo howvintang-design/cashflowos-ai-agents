@@ -10,13 +10,14 @@ import Icon, { TAB_ICON } from './Icon'
 //    sections stay reachable on a phone. Keep this in sync with Nav.tsx.
 const PRIMARY = [
   { href: '/', label: 'Dashboard', ico: '🏠' },
-  { href: '/sales', label: 'Sales', ico: '💰' },
+  { href: '/payment', label: 'Payment', ico: '💰' },
   { href: '/tasks', label: 'Tasks', ico: '✅' },
   { href: '/approvals', label: 'Approvals', ico: '🙋' },
 ]
 
 // Everything not on the bottom bar lives in the More sheet.
 const MORE: MoreTab[] = [
+  { href: '/machineries', label: 'Machineries', ico: '🛠️' },
   { href: '/content', label: 'Content', ico: '📣' },
   { href: '/employees', label: 'AI Employees', ico: '🤖' },
   { href: '/vault', label: 'Vault', ico: '🗄️' },

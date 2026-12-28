@@ -4,7 +4,7 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { getVisibleRecords, requireTab } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import Icon from '@/app/_components/Icon'
-import { EQUIP, ownedOf, usageOn, equipText } from '@/lib/equipment'
+import { planMachines, shortText, equipText } from '@/lib/equipment'
 import { salesIn, splitOwed, ongoingJobs, mytToday, owedDays, whyNotStarted } from '@/lib/deals'
 
 export const dynamic = 'force-dynamic'
@@ -72,14 +72,20 @@ export default async function Dashboard() {
   const over60 = BUCKETS[3]
 
   const seesJobs = can(user, 'tasks')
-  const owned = ownedOf(rows)
-  const equipToday = usageOn(rows, today)
+  const shortages = can(user, 'machineries') ? planMachines(rows, today).shortages : []
 
   const link = (tab: Parameters<typeof can>[1], href: string) => (can(user, tab) ? href : undefined)
   const first = user.display_name.split(' ')[0]
 
   return (
     <>
+      {shortages.length ? (
+        <Link href="/machineries" className="mt-alert" role="alert">
+          <b>⚠ Not enough machines</b>
+          <ul>{shortages.map((s, i) => <li key={i}>{shortText(s)}</li>)}</ul>
+        </Link>
+      ) : null}
+
       {/* Row 1 — welcome + statistics */}
       <div className="dgrid">
         <div className="card welcome c5">
@@ -87,7 +93,7 @@ export default async function Dashboard() {
           <p className="sub">Sales this month ({monthName})</p>
           <p className="big">{rm(salesTotal)}</p>
           <p className="sub" style={{ marginTop: -6 }}>{sales.length} deal{sales.length === 1 ? '' : 's'} with deposit in</p>
-          {link('sales', '/sales') ? <Link className="btn" href="/sales">View sales</Link> : null}
+          {link('payment', '/payment') ? <Link className="btn" href="/payment">View payment</Link> : null}
           <svg className="welcome-art" viewBox="0 0 120 130" aria-hidden="true">
             <path d="M38 0h18l10 40H48Z" fill="#45D9DD" /><path d="M82 0H64L54 40h18Z" fill="#0E9AA0" />
             <circle cx="60" cy="80" r="34" fill="#FFA904" /><circle cx="60" cy="80" r="25" fill="#FFC24D" />
@@ -161,7 +167,7 @@ export default async function Dashboard() {
 
       {seesJobs ? (
         <div className="dgrid">
-        <div className="card c8">
+        <div className="card c12">
           <div className="card-h"><h2>Ongoing jobs</h2><span className="sub">Daily Project Timeline · {ongoing.length} job{ongoing.length === 1 ? '' : 's'}</span></div>
           {ongoing.length === 0 ? (
             <p className="l">No job is marked Ongoing on the timeline sheet.</p>
@@ -181,26 +187,6 @@ export default async function Dashboard() {
               </tbody>
             </table>
           )}
-        </div>
-        <div className="card c4">
-          <div className="card-h"><h2>Equipment today</h2><Link href="/tasks#equipment" className="sub">Next 14 days</Link></div>
-          {EQUIP.map(e => {
-            const used = equipToday.used[e.key]
-            const own = owned[e.key]
-            const over = own !== undefined && used > own
-            return (
-              <div className="stage" key={e.key}>
-                <div className="stage-top">
-                  <span>{e.label}</span>
-                  <b style={over ? { color: 'var(--rust)' } : undefined}>{used}{own !== undefined ? ` / ${own}` : ''}{over ? ' · short!' : ''}</b>
-                </div>
-                {own !== undefined ? <div className="stage-bar"><span style={{ width: `${Math.min(100, (used / own) * 100)}%` }} /></div> : null}
-              </div>
-            )
-          })}
-          {equipToday.jobs.filter(j => equipText(j)).map(j => (
-            <p key={j.id} className="rt-sub" style={{ margin: '6px 0 0' }}>{j.title}: {equipText(j)}</p>
-          ))}
         </div>
         </div>
       ) : null}

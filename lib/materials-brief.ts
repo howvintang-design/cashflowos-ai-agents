@@ -1,4 +1,5 @@
 import type { Rec } from './records'
+import { planMachines, shortText } from './equipment'
 
 // The 8am materials brief text (Telegram HTML). Pure: rows in, message out.
 const LOW_FULL_CANS = 1 // "running low" = this many full cans or fewer at the store
@@ -38,7 +39,14 @@ export function buildMaterialsBrief(rows: Rec[], today = mytDate(0), syncNote = 
       ].filter(Boolean).join('\n')
     : 'Nothing low in the store.'
 
+  // Only speaks up when a day in the next 14 needs more machines than we own.
+  const short = planMachines(rows, today).shortages
+  const machineBlock = short.length
+    ? `🚨 <b>Not enough machines</b>\n${short.slice(0, 8).map(s => `• ${esc(shortText(s))}\n  At: ${esc(s.where.join(', '))}`).join('\n')}${short.length > 8 ? `\n…and ${short.length - 8} more, see Machineries` : ''}\n\n`
+    : ''
+
   return (
+    machineBlock +
     `🪣 <b>HOMICARE materials — ${today}</b>\n\n` +
     `<b>Moves yesterday (${yesterday})</b>\n${movesBlock}\n\n` +
     `<b>Store stock (≤${LOW_FULL_CANS} full can)</b>\n${lowBlock}` +

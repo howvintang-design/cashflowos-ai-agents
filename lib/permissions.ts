@@ -5,9 +5,10 @@ export type Level = 'none' | 'view' | 'edit'
 
 export const TAB_LIST = [
   { key: 'dashboard', href: '/', label: 'Dashboard' },
-  { key: 'sales', href: '/sales', label: 'Sales' },
+  { key: 'payment', href: '/payment', label: 'Payment' },
   { key: 'content', href: '/content', label: 'Content' },
   { key: 'tasks', href: '/tasks', label: 'Tasks' },
+  { key: 'machineries', href: '/machineries', label: 'Machineries' },
   { key: 'approvals', href: '/approvals', label: 'Approvals' },
   { key: 'employees', href: '/employees', label: 'AI Employees' },
   { key: 'vault', href: '/vault', label: 'Vault' },
@@ -17,7 +18,7 @@ export type TabKey = (typeof TAB_LIST)[number]['key']
 
 // Tabs where "Can edit" means something (they have Add / Edit forms).
 // The others are view-only screens, so the Admin tab only offers None / View for them.
-export const EDITABLE_TABS: TabKey[] = ['sales', 'content', 'tasks']
+export const EDITABLE_TABS: TabKey[] = ['payment', 'content', 'tasks']
 
 // This app is Homicare only. CMP (painting) gets its own, separate cashflow.
 export const COMPANIES = [
@@ -29,7 +30,7 @@ export const companyLabel = (k: string | null | undefined) =>
 
 // Which tab owns which record category (for Add/Edit permission checks).
 export const CATEGORY_TAB: Record<string, TabKey> = {
-  cash_in: 'sales',
+  cash_in: 'payment',
   content: 'content',
   task: 'tasks',
 }
