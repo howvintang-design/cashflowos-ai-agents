@@ -5,9 +5,8 @@ import Nav from './_components/Nav'
 import BottomNav from './_components/BottomNav'
 import ConnStatus from './_components/ConnStatus'
 import Avatar from './_components/Avatar'
-import CompanySwitch from './_components/CompanySwitch'
 import { getPendingCount } from '@/lib/records'
-import { getCurrentUser, photoUrls, selectedCompany } from '@/lib/auth'
+import { getCurrentUser, photoUrls } from '@/lib/auth'
 import { can, companiesOf, COMPANIES, TAB_LIST } from '@/lib/permissions'
 import { supabase } from '@/lib/supabase'
 import { logoutAction } from './actions'
@@ -46,11 +45,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   const allowed = TAB_LIST.filter(t => can(user, t.key)).map(t => t.href)
-  const [pending, signups, photos, pick] = await Promise.all([
+  const [pending, signups, photos] = await Promise.all([
     can(user, 'approvals') ? getPendingCount() : Promise.resolve(0),
     user.is_owner ? signupCount() : Promise.resolve(0),
     photoUrls([user.photo_path]),
-    selectedCompany(user),
   ])
   const myCompanies = COMPANIES.filter(c => (companiesOf(user) as string[]).includes(c.key))
 
@@ -66,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="main">
             <header className="topbar">
               <img src="/brand/homicare-logo.png" alt="HOMICARE" className="topbar-logo" />
-              {myCompanies.length > 1 ? <CompanySwitch value={pick} companies={[...myCompanies]} /> : <span className="topbar-co">{myCompanies[0]?.label ?? ''}</span>}
+              <span className="topbar-co">{myCompanies[0]?.label ?? ''}</span>
               <div className="topbar-right">
                 {can(user, 'approvals') ? (
                   <Link href="/approvals" className="topbar-ico" aria-label={`Approvals${pending ? `, ${pending} waiting` : ''}`}>

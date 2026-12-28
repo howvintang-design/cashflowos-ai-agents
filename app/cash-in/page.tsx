@@ -6,6 +6,7 @@ import Empty from '@/app/_components/Empty'
 import RecordForm from '@/app/_components/RecordForm'
 import { tabContext } from '@/lib/page-context'
 import { companyLabel } from '@/lib/permissions'
+import { splitOwed } from '@/lib/deals'
 import Stat from '@/app/_components/Stat'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +26,8 @@ export default async function CashIn() {
     isWaiting(r) && !!r.due_date && r.due_date < todayISO()
 
   const paid = rows.filter(r => !isWaiting(r)).reduce((s, r) => s + Number(r.amount || 0), 0)
-  const waiting = rows.filter(isWaiting).reduce((s, r) => s + Number(r.amount || 0), 0)
+  const owed = splitOwed(all)
+  const jobOf = new Map([...owed.pending, ...owed.notStarted].map(x => [x.r.id, x]))
 
   // Show the money still waiting first (that's what needs chasing), then the rest.
   const sorted = [...rows].sort((a, b) => Number(isWaiting(b)) - Number(isWaiting(a)))
@@ -33,12 +35,12 @@ export default async function CashIn() {
   return (
     <>
       <div className="ph-row"><h1 className="ph">Cash In 💰</h1>{canEdit ? <RecordForm category="cash_in" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
-      <p className="cap">Money coming in — paid vs waiting.</p>
+      <p className="cap">Money coming in. Pending payment = job ongoing or completed on the Daily Project Timeline. Yet to start = everything else unpaid.</p>
 
       <div className="grid">
         <Stat label="Paid" value={rm(paid)} />
-        <Stat label="Waiting" value={rm(waiting)} yes={waiting > 0} />
-        <Stat label="Total tracked" value={rm(paid + waiting)} />
+        <Stat label="Pending payment" value={rm(owed.pendingTotal)} yes={owed.pendingTotal > 0} />
+        <Stat label="Yet to start" value={rm(owed.notStartedTotal)} />
       </div>
 
       {all.length === 0 ? (
@@ -52,6 +54,7 @@ export default async function CashIn() {
               <th>What</th>
               <th>From</th>
               <th>Status</th>
+              <th>Job</th>
               <th>Due</th>
               <th>Amount</th>
               <th>Company</th>
@@ -61,6 +64,7 @@ export default async function CashIn() {
           <tbody>
             {sorted.map(r => {
               const overdue = isOverdue(r)
+              const x = jobOf.get(r.id)
               // An overdue row wears the red "overdue" pill even though its stored
               // status is still "waiting" — clearer for the human at a glance.
               const shownStatus = overdue ? 'overdue' : (r.status || '—')
@@ -71,6 +75,7 @@ export default async function CashIn() {
                   <td data-label="Status">
                     <span className={`pill ${shownStatus}`}>{shownStatus}</span>
                   </td>
+                  <td data-label="Job">{x ? <>{x.state === 'ongoing' || x.state === 'completed' ? x.state : 'yet to start'}{x.job ? <><br /><span className="rt-sub">{x.job.title}</span></> : null}</> : '—'}</td>
                   <td data-label="Due">{r.due_date || '—'}</td>
                   <td data-label="Amount">{rm(r.amount)}</td>
                   <td data-label="Company">{companyLabel((r as any).company)}</td>

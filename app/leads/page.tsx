@@ -45,7 +45,7 @@ export default async function Leads() {
   return (
     <>
       <div className="ph-row"><h1 className="ph">Leads 🎯</h1>{canEdit ? <RecordForm category="lead" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
-      <p className="cap">Site visits come from the homicare.sb@gmail.com Google Calendar and land in Appointment.</p>
+      <p className="cap">Site visits come from the homicare.sb@gmail.com Google Calendar (events that say “site visit”) and land in Appointment.</p>
 
       {leads.length === 0 ? (
         <Empty label="leads" />

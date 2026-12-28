@@ -21,9 +21,9 @@ export type TabKey = (typeof TAB_LIST)[number]['key']
 // The others are view-only screens, so the Admin tab only offers None / View for them.
 export const EDITABLE_TABS: TabKey[] = ['cash-in', 'leads', 'customers', 'content', 'tasks']
 
+// This app is Homicare only. CMP (painting) gets its own, separate cashflow.
 export const COMPANIES = [
   { key: 'homicare', label: 'Homicare' },  // spray granite
-  { key: 'cmp', label: 'CMP' },            // painting
 ] as const
 export type CompanyKey = (typeof COMPANIES)[number]['key']
 export const companyLabel = (k: string | null | undefined) =>
@@ -60,7 +60,7 @@ export function can(user: PublicUser | null, tab: TabKey, need: 'view' | 'edit' 
   return need === 'view' ? l !== 'none' : l === 'edit'
 }
 
-// Companies this user may see. The owner sees both.
+// Companies this user may see. The owner sees all.
 export function companiesOf(user: PublicUser | null): CompanyKey[] {
   if (!user) return []
   if (user.is_owner) return COMPANIES.map(c => c.key)

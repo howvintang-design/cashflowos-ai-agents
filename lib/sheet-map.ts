@@ -432,8 +432,8 @@ export function mapInventory(g: { items: Grid; locations: Grid; stock: Grid; tra
 
 // ============================================================
 // Google Calendar (homicare.sb@gmail.com) → site visit appointments (Leads)
-// Every timed event on that calendar counts as a site visit. All-day events
-// (holidays, reminders) and cancelled events are skipped.
+// Only timed events with "site visit" written in the title or notes count. Everything
+// else on the calendar is ignored and never stored.
 // ============================================================
 type CalEventLite = { id: string; summary?: string; description?: string; location?: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } }
 
@@ -442,6 +442,7 @@ export function mapCalendar(events: CalEventLite[], calendarId: string): SyncRow
   for (const e of events) {
     const start = e.start?.dateTime
     if (!start || e.status === 'cancelled') continue
+    if (!/site[\s-]*visit/i.test(`${e.summary ?? ''} ${e.description ?? ''}`)) continue
     const day = new Date(start).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })
     const time = new Date(start).toLocaleTimeString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit' })
     out.push({

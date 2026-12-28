@@ -3,6 +3,7 @@ import { supabase, supabaseConfigured } from '@/lib/supabase'
 import { sendMessage } from '@/lib/telegram'
 import { ensureCalendarWatch } from '@/lib/calendar-watch'
 import { getRecords, getFunnel, rm, todayISO, type Rec } from '@/lib/records'
+import { salesIn, splitOwed, mytToday } from '@/lib/deals'
 import { propose, proposeAndNotify, runAutopilot } from '@/lib/actions'
 import { SCHEDULED, type ProposalDraft } from '@/agents/registry'
 
@@ -36,8 +37,6 @@ function recipients(): string[] {
   return Array.from(new Set(list))
 }
 
-const sum = (rows: Rec[]) => rows.reduce((s, r) => s + Number(r.amount || 0), 0)
-const PAID = new Set(['paid', 'done', 'closed', 'reversed'])
 
 export async function GET(req: Request) {
   // ---- FAIL-CLOSED Bearer. Unset secret ⇒ 401 (never open). ----
@@ -49,11 +48,13 @@ export async function GET(req: Request) {
   const rows = await getRecords()
 
   // ① THE MONEY ROW (mirrors the Dashboard).
-  // Money actually received (unpaid balances are counted in "owed" instead).
-  // Collected this month (cash out / P&L lives in Bukku, so it's not in the brief).
-  const cashIn = sum(rows.filter((r) => r.category === 'cash_in' && PAID.has((r.status || '').toLowerCase()) && (r.due_date || '').startsWith(today.slice(0, 7))))
-  const cashOut = sum(rows.filter((r) => r.category === 'cash_out'))
-  const owed = sum(rows.filter((r) => r.category === 'cash_in' && !PAID.has((r.status || '').toLowerCase())))
+  // Sales = whole value of deals whose deposit landed this month (see lib/deals.ts).
+  const sales = salesIn(rows, mytToday().slice(0, 7))
+  const owed = splitOwed(rows)
+  const money = {
+    sales: sales.reduce((s, x) => s + x.total, 0), deals: sales.length,
+    pending: owed.pendingTotal, notStarted: owed.notStartedTotal,
+  }
 
   // ① THE FUNNEL (the whole-business river) — same aggregator the Dashboard uses.
   const f = getFunnel(rows)
@@ -68,7 +69,7 @@ export async function GET(req: Request) {
     proposed = (data ?? []) as any[]
   }
 
-  const brief = buildBrief(f, { cashIn, cashOut, owed }, proposed)
+  const brief = buildBrief(f, money, proposed)
 
   // ② Optional Jarvis-Oyen narrative — a warm chief-of-staff paragraph. Only when a
   //    key is set; its absence NEVER blocks the mandated brief above.
@@ -157,7 +158,7 @@ function jobsToday(rows: Rec[], today: string): string {
 // deterministic, and always available (no API key required).
 function buildBrief(
   f: ReturnType<typeof getFunnel>,
-  money: { cashIn: number; cashOut: number; owed: number },
+  money: { sales: number; deals: number; pending: number; notStarted: number },
   proposed: { agent_key: string; payload: any }[],
 ): string {
   const p = (i: number) => (f.pct[i] != null ? `${f.pct[i]}%` : '—')
@@ -169,7 +170,7 @@ function buildBrief(
     `🔁 ${f.nurture} Nurture`
 
   const moneyLine =
-    `Collected this month <b>${rm(money.cashIn)}</b> · Pending payment <b>${rm(money.owed)}</b>`
+    `Sales this month <b>${rm(money.sales)}</b> (${money.deals} deal${money.deals === 1 ? '' : 's'}) · Pending payment <b>${rm(money.pending)}</b> · Yet to start <b>${rm(money.notStarted)}</b>`
 
   let ask = `🙋 <b>${proposed.length}</b> waiting on your YES.`
   if (proposed.length) {

@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { supabase, supabaseConfigured } from './supabase'
 import { SESSION_COOKIE, verifySession } from './session-token'
-import { can, companiesOf, TAB_LIST, type CompanyKey, type PublicUser, type TabKey } from './permissions'
+import { can, COMPANIES, companiesOf, TAB_LIST, type CompanyKey, type PublicUser, type TabKey } from './permissions'
 import type { Rec } from './records'
 
 // 🔒 Staff logins. Passwords are stored as salted scrypt hashes — never in plain text.
@@ -125,7 +125,8 @@ export async function getVisibleRecords(rows: Rec[]): Promise<Rec[]> {
   return rows.filter(r => {
     const c = (r as any).company ?? null
     if (!recordVisibleTo(u, c)) return false
-    return pick === 'all' || c === pick
+    // Only one company in this app: untagged rows (e.g. added by the bot) stay visible to the owner.
+    return pick === 'all' || COMPANIES.length === 1 || c === pick
   })
 }
 

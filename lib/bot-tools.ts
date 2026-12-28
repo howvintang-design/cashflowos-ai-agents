@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Rec } from './records'
 import { rm, todayISO, getFunnel } from './records'
+import { salesIn, splitOwed, mytToday } from './deals'
 
 // 🔒 Don't edit — this keeps your robot safe.
 // The Jarvis bot's HANDS. Instead of dumping your whole table into the prompt,
@@ -21,8 +22,10 @@ export const BOT_TOOLS = [
   {
     name: 'get_cash_summary',
     description:
-      'Get cash in, cash out, net, and how much is still owed to the owner, for a time window. ' +
-      'Use this for ANY money total question ("how much cash in this week?", "what\'s my net this month?", "who owes me?").',
+      'Get cash in (money received), cash out, net for a time window, plus sales this month (whole value of ' +
+      'deals whose deposit landed this calendar month), pending payment (unpaid, job ongoing or completed) ' +
+      'and yet to start (unpaid, job not started). ' +
+      'Use this for ANY money total question ("sales this month?", "how much cash in this week?", "what\'s my net this month?", "who owes me?").',
     input_schema: {
       type: 'object' as const,
       properties: {
@@ -68,7 +71,7 @@ export const BOT_TOOLS = [
     name: 'list_owed',
     description:
       'List unpaid money owed TO the owner (unpaid cash_in / invoices), each with how many days ' +
-      'past due, plus the total outstanding. Use for "who owes me?", "total outstanding?".',
+      'past due and its group: "pending payment" (job ongoing/completed) or "yet to start", plus totals. Use for "who owes me?", "total outstanding?".',
     input_schema: { type: 'object' as const, properties: {} },
   },
   {
@@ -194,21 +197,28 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
       const inWindow = (r: Rec) =>
         !Number.isFinite(days) || new Date(r.created_at).getTime() >= since
 
-      const cashIn = sum(rows.filter(r => r.category === 'cash_in' && inWindow(r)))
+      const cashIn = sum(rows.filter(r => r.category === 'cash_in' && PAID.has((r.status || '').toLowerCase()) && inWindow(r)))
       const cashOut = sum(rows.filter(r => r.category === 'cash_out' && inWindow(r)))
-      // "Who owes me" = cash_in still unpaid — outstanding regardless of the window.
-      const owed = sum(rows.filter(r => r.category === 'cash_in' && !PAID.has((r.status || '').toLowerCase())))
+      // Unpaid money, split by whether the job has started. Regardless of the window.
+      const owed = splitOwed(rows)
+      const sales = salesIn(rows, mytToday().slice(0, 7))
+      const salesTotal = sales.reduce((s, x) => s + x.total, 0)
       return JSON.stringify({
         period,
         cash_in: cashIn,
         cash_out: cashOut,
         net: cashIn - cashOut,
-        owed_to_you: owed,
+        sales_this_month: salesTotal,
+        sales_deals: sales.map(x => ({ customer: x.customer, invoice: x.inv, deposit_date: x.date, total: rm(x.total) })),
+        pending_payment: owed.pendingTotal,
+        yet_to_start: owed.notStartedTotal,
         display: {
           cash_in: rm(cashIn),
           cash_out: rm(cashOut),
           net: rm(cashIn - cashOut),
-          owed_to_you: rm(owed),
+          sales_this_month: rm(salesTotal),
+          pending_payment: rm(owed.pendingTotal),
+          yet_to_start: rm(owed.notStartedTotal),
         },
       })
     }
@@ -292,11 +302,14 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
       const unpaid = rows.filter(
         r => r.category === 'cash_in' && !PAID.has((r.status || '').toLowerCase()),
       )
+      const split = splitOwed(rows)
+      const started = new Set(split.pending.map(x => x.r.id))
       const picked = onlyOverdue ? unpaid.filter(r => r.due_date && r.due_date < today) : unpaid
       const out = picked
         .map(r => ({
           who: r.meta?.customer || r.title,
           title: r.title,
+          group: started.has(r.id) ? 'pending payment' : 'yet to start',
           amount: r.amount,
           amount_display: rm(r.amount),
           due_date: r.due_date,
@@ -306,6 +319,8 @@ export function runBotTool(name: string, input: any, rows: Rec[]): string {
       return JSON.stringify({
         count: out.length,
         total_outstanding: rm(sum(picked)),
+        pending_payment_total: rm(sum(picked.filter(r => started.has(r.id)))),
+        yet_to_start_total: rm(sum(picked.filter(r => !started.has(r.id)))),
         [onlyOverdue ? 'overdue_invoices' : 'owed']: out,
       })
     }
