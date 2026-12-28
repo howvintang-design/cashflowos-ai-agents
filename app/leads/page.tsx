@@ -45,7 +45,7 @@ export default async function Leads() {
   return (
     <>
       <div className="ph-row"><h1 className="ph">Leads 🎯</h1>{canEdit ? <RecordForm category="lead" companies={companies} defaultCompany={defaultCompany} /> : null}</div>
-      <p className="cap">Site visits come from the homicare.sb@gmail.com Google Calendar (events that say “site visit”) and land in Appointment.</p>
+      <p className="cap">Site visits come from the linked Google Calendars (events that say “site visit”) and land in Appointment.</p>
 
       {leads.length === 0 ? (
         <Empty label="leads" />
@@ -92,7 +92,7 @@ export default async function Leads() {
       <h2 className="ph" style={{ fontSize: 18, marginTop: 28 }}>Quotations 🧾</h2>
       <p className="cap">Started automatically from each site visit. Reply on Telegram with sqft &amp; rate; approve to get the PDF.</p>
       {quotes.length === 0 ? (
-        <p className="l">No quotations yet. They start when a site visit is added to the homicare.sb@gmail.com calendar.</p>
+        <p className="l">No quotations yet. They start when a site visit is added to a linked calendar.</p>
       ) : (
         <table className="tbl">
           <thead><tr><th>Quote</th><th>Customer</th><th>Site visit</th><th>Status</th><th>Total</th><th></th></tr></thead>

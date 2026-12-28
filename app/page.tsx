@@ -253,7 +253,7 @@ export default async function Dashboard() {
         <div className="card c4">
           <div className="card-h"><h2>Site visits</h2><span className="sub">From Google Calendar</span></div>
           {visits.length === 0 ? (
-            <p className="l">No site visits found. Only events with “site visit” in the title or notes on the homicare.sb@gmail.com calendar show here.</p>
+            <p className="l">No site visits found. Only events with “site visit” in the title or notes on a linked calendar show here.</p>
           ) : visits.slice(0, 8).map(v => (
             <div key={v.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
               <span className="rt-title">{v.title}</span><br />

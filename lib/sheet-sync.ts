@@ -17,6 +17,9 @@ export const SHEETS = {
 }
 
 export const CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || 'homicare.sb@gmail.com'
+// More calendars to look for site visits in (comma-separated, set in Vercel only: this
+// repo is public). Each must be shared with the robot account, "See all event details".
+export const CALENDAR_IDS = [...new Set([CALENDAR_ID, ...(process.env.SITE_VISIT_CALENDARS || '').split(',')].map(s => s.trim()).filter(Boolean))]
 
 type SourceResult = { name: string; ok: boolean; rows: number; added: number; updated: number; removed: number; error?: string }
 export type SyncReport = { ok: boolean; at: string; sources: SourceResult[] }
@@ -57,8 +60,9 @@ const GROUPS: { name: string; sources: string[]; load: () => Promise<SyncRow[]> 
       // Upcoming site visits: today (Malaysia) to 60 days ahead.
       const from = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }) + 'T00:00:00+08:00')
       const to = new Date(from.getTime() + 60 * 86400000)
-      const events = await readCalendar(CALENDAR_ID, from.toISOString(), to.toISOString())
-      return mapCalendar(events, CALENDAR_ID)
+      // If one calendar can't be read this throws, so nothing already saved gets removed.
+      const lists = await Promise.all(CALENDAR_IDS.map(async id => mapCalendar(await readCalendar(id, from.toISOString(), to.toISOString()), id)))
+      return lists.flat() // the same event on two calendars has the same key, so it is saved once
     },
   },
   {

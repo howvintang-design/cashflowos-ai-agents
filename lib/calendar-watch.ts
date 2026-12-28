@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from 'crypto'
 import { supabase } from './supabase'
 import { googleFetch } from './google-sheets'
 import { logRun } from './runs'
-import { CALENDAR_ID } from './sheet-sync'
+import { CALENDAR_ID, CALENDAR_IDS } from './sheet-sync'
 
 // Google Calendar push: Google calls /api/calendar-hook the moment an event on the
 // homicare.sb calendar is added / changed / removed, so the quotation agent reacts
@@ -19,30 +19,39 @@ const hookUrl = () => {
 
 type Channel = { id: string; resourceId: string; expiration: number }
 
-async function current(): Promise<Channel | null> {
-  const { data } = await supabase
+async function current(calendar: string): Promise<Channel | null> {
+  let q = supabase
     .from('agent_runs').select('detail').eq('agent_key', 'calendar-watch').eq('outcome', 'ok')
-    .order('started_at', { ascending: false }).limit(1)
+  // Channels made before there were several calendars have no calendar noted: they are the main one.
+  q = calendar === CALENDAR_ID ? q.or(`detail->>calendar.is.null,detail->>calendar.eq."${calendar}"`) : q.eq('detail->>calendar', calendar)
+  const { data, error } = await q.order('started_at', { ascending: false }).limit(1)
+  if (error) throw new Error(`calendar watch: ${error.message}`)
   const d = data?.[0]?.detail
   return d?.id && d?.resourceId ? { id: d.id, resourceId: d.resourceId, expiration: Number(d.expiration) } : null
 }
 
-export async function ensureCalendarWatch(force = false): Promise<{ renewed: boolean; expires?: string; error?: string }> {
-  const cur = await current()
+type WatchResult = { renewed: boolean; expires?: string; error?: string }
+
+export async function ensureCalendarWatch(force = false): Promise<WatchResult[]> {
+  return Promise.all(CALENDAR_IDS.map(id => watchOne(id, force).catch(e => ({ renewed: false, error: String(e?.message || e) }))))
+}
+
+async function watchOne(calendar: string, force: boolean): Promise<WatchResult> {
+  const cur = await current(calendar)
   if (!force && cur && cur.expiration - Date.now() > 2 * 86400000) {
     return { renewed: false, expires: new Date(cur.expiration).toISOString() }
   }
   const res = await googleFetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events/watch`,
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendar)}/events/watch`,
     { method: 'POST', body: JSON.stringify({ id: randomUUID(), type: 'web_hook', address: hookUrl(), token: hookToken(), params: { ttl: String(7 * 86400) } }) },
   )
   if (!res.ok) {
     const error = res.body?.error?.message || String(res.status)
-    await logRun('calendar-watch', 'failed', { error })
+    await logRun('calendar-watch', 'failed', { error, calendar })
     return { renewed: false, error }
   }
   const ch: Channel = { id: res.body.id, resourceId: res.body.resourceId, expiration: Number(res.body.expiration) }
-  await logRun('calendar-watch', 'ok', { ...ch, address: hookUrl() })
+  await logRun('calendar-watch', 'ok', { ...ch, calendar, address: hookUrl() })
   // Stop the old channel so Google doesn't call us twice per change.
   if (cur) {
     await googleFetch('https://www.googleapis.com/calendar/v3/channels/stop', {
