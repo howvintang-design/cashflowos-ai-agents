@@ -370,7 +370,7 @@ body { font-size: 15px; }
 .empty { background: var(--card); border: none; }
 .stat { padding: 18px 20px; }
 .stat .l { font-size: 13px; color: var(--ink-soft); }
-.stat .v { font-size: 24px; font-weight: 600; }
+.stat .v { font-size: clamp(16px, 2vw, 24px); font-weight: 600; white-space: nowrap; }
 .stat.yes { background: var(--card); border: none; box-shadow: var(--shadow), inset 3px 0 0 var(--orange); }
 .stat.yes .v { color: #B26F00; }
 .tbl th { text-transform: uppercase; letter-spacing: .04em; font-size: 12px; background: #FAFAFC; }

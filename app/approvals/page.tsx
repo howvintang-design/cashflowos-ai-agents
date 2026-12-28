@@ -57,6 +57,25 @@ async function getPending(): Promise<Pending[]> {
   return (data ?? []).map(r => ({ ...r, expired: new Date(r.expires_at).getTime() <= now })) as Pending[]
 }
 
+type Quote = { id: number; title: string; status: string; amount: number; meta: Record<string, any> }
+
+// Homicare quotations (started from calendar site visits), newest first.
+async function getQuotes(): Promise<Quote[]> {
+  if (!supabaseConfigured) return []
+  const { data, error } = await supabase
+    .from('records')
+    .select('id, title, status, amount, meta')
+    .eq('category', 'quote')
+    .neq('status', 'cancelled')
+    .order('id', { ascending: false })
+    .limit(100)
+  if (error) {
+    console.error('[CFO] could not read quotations:', error.message)
+    return []
+  }
+  return (data ?? []).map(q => ({ ...q, meta: q.meta ?? {} })) as Quote[]
+}
+
 async function getHistory(): Promise<HistItem[]> {
   if (!supabaseConfigured) return []
   const [runsRes, actionsRes] = await Promise.all([
@@ -101,7 +120,7 @@ async function getHistory(): Promise<HistItem[]> {
 
 export default async function Approvals() {
   const user = await requireTab('approvals')
-  const [pending, history] = await Promise.all([getPending(), getHistory()])
+  const [pending, history, quotes] = await Promise.all([getPending(), getHistory(), getQuotes()])
   const live = pending.filter(p => !p.expired)
 
   return (
@@ -140,6 +159,31 @@ export default async function Approvals() {
             )}
           </div>
         ))
+      )}
+
+      {/* ---- Quotations ---- */}
+      <p className="rowlabel" style={{ marginTop: 28 }}>Quotations</p>
+      {quotes.length === 0 ? (
+        <div className="empty">No quotations yet. They start when a site visit is added to a linked calendar.</div>
+      ) : (
+        <table className="tbl">
+          <thead><tr><th>Quote</th><th>Customer</th><th>Site visit</th><th>Status</th><th>Total</th><th></th></tr></thead>
+          <tbody>
+            {quotes.map(q => (
+              <tr key={q.id}>
+                <td data-label="Quote">{String(q.meta?.quote_no ?? q.title)}{Number(q.meta?.revision) > 1 ? ` (rev ${q.meta?.revision})` : ''}</td>
+                <td data-label="Customer">
+                  <span className="rt-title">{String(q.meta?.customer ?? '')}</span><br />
+                  <span className="rt-sub">{String(q.meta?.phone ?? '')}{q.meta?.address ? ` · ${String(q.meta.address).slice(0, 50)}` : ''}</span>
+                </td>
+                <td data-label="Site visit">{String(q.meta?.visit_date ?? '—')}</td>
+                <td data-label="Status"><span className={`pill ${q.status === 'approved' ? 'executed' : q.status === 'rejected' ? 'rejected' : 'open'}`}>{q.status}</span></td>
+                <td data-label="Total">{Number(q.amount) ? rm(Number(q.amount)) : '—'}</td>
+                <td data-label="">{(q.meta?.lines as any[])?.length ? <a href={`/api/quote-pdf/${q.id}`} target="_blank" rel="noreferrer" className="linkbtn">PDF</a> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
 
       {/* ---- History: the audit feed (the Activity view) ---- */}

@@ -32,7 +32,7 @@ export default function Icon({ name, size = 20, className }: { name: string; siz
 
 // Which icon each tab uses (sidebar, bottom bar, More sheet).
 export const TAB_ICON: Record<string, string> = {
-  '/': 'home', '/cash-in': 'cashin', '/cash-out': 'cashout', '/leads': 'leads', '/customers': 'customers',
+  '/': 'home', '/sales': 'cashin', '/cash-out': 'cashout',
   '/content': 'content', '/tasks': 'tasks', '/approvals': 'approvals', '/employees': 'bot', '/vault': 'vault',
   '/admin': 'shield', '/account': 'user',
 }

@@ -9,6 +9,12 @@ const here = dirname(fileURLToPath(import.meta.url))
 
 const nextConfig: NextConfig = {
   turbopack: { root: here },
+  // Tabs that were renamed or removed (old bookmarks keep working).
+  redirects: async () => [
+    { source: '/cash-in', destination: '/sales', permanent: false },
+    { source: '/leads', destination: '/', permanent: false },
+    { source: '/customers', destination: '/', permanent: false },
+  ],
 }
 
 export default nextConfig

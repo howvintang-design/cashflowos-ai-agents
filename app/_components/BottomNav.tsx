@@ -7,18 +7,16 @@ import Icon, { TAB_ICON } from './Icon'
 
 // 👉 The phone bottom bar (shown ≤768px). Four thumb-size primary tabs + a
 //    "More" button that opens the slide-up sheet with everything else, so all
-//    10 sections stay reachable on a phone. Keep this in sync with Nav.tsx.
+//    sections stay reachable on a phone. Keep this in sync with Nav.tsx.
 const PRIMARY = [
   { href: '/', label: 'Dashboard', ico: '🏠' },
-  { href: '/cash-in', label: 'Cash In', ico: '💰' },
+  { href: '/sales', label: 'Sales', ico: '💰' },
   { href: '/tasks', label: 'Tasks', ico: '✅' },
   { href: '/approvals', label: 'Approvals', ico: '🙋' },
 ]
 
 // Everything not on the bottom bar lives in the More sheet.
 const MORE: MoreTab[] = [
-  { href: '/leads', label: 'Leads', ico: '🧲' },
-  { href: '/customers', label: 'Customers', ico: '🧑‍🤝‍🧑' },
   { href: '/content', label: 'Content', ico: '📣' },
   { href: '/employees', label: 'AI Employees', ico: '🤖' },
   { href: '/vault', label: 'Vault', ico: '🗄️' },

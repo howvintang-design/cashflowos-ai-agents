@@ -1,5 +1,5 @@
 // The money rules for Homicare, in one place (dashboard, morning brief, bot and
-// Cash In all use this). Pure functions, no network.
+// Sales tab all use this). Pure functions, no network.
 //
 //  • Sales this month  = the WHOLE invoice total of every deal whose deposit (first
 //                        payment) landed in the month. Balance paid later doesn't move it.
@@ -136,3 +136,13 @@ export function splitOwed(rows: Rec[]): { pending: Owed[]; notStarted: Owed[]; p
   const total = (xs: Owed[]) => Math.round(xs.reduce((s, x) => s + Number(x.r.amount || 0), 0) * 100) / 100
   return { pending, notStarted, pendingTotal: total(pending), notStartedTotal: total(notStarted) }
 }
+
+// How long money has been owed: from the finish date, or the last payment if there is none.
+export function owedDays(r: Rec): { from: string; days: number | null } {
+  const from = String(r.due_date || r.meta?.last_paid || '')
+  return { from, days: from ? Math.floor((Date.parse(mytToday()) - Date.parse(from)) / 86400000) : null }
+}
+
+export const whyNotStarted = ({ r, job }: Owed) =>
+  job ? `Timeline: ${job.meta?.end < job.meta?.start ? 'no dates set (0 days)' : `${job.meta?.stage || 'no status'}, starts ${job.meta?.start}`}`
+    : r.due_date ? `Has finish date ${r.due_date} but is not on the timeline` : 'Not on the timeline'

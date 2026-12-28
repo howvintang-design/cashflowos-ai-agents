@@ -5,7 +5,7 @@ import { getVisibleRecords, requireTab } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import Icon from '@/app/_components/Icon'
 import { EQUIP, ownedOf, usageOn, equipText } from '@/lib/equipment'
-import { salesIn, splitOwed, ongoingJobs, mytToday, type Owed } from '@/lib/deals'
+import { salesIn, splitOwed, ongoingJobs, mytToday, owedDays, whyNotStarted } from '@/lib/deals'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,11 +57,7 @@ export default async function Dashboard() {
   const custJob = custRows.filter(r => r.meta?.job).length
   // Pending payments, aged from the job's finish date (or the last payment if no finish date).
   const pending = owed.pending
-    .map(({ r, job, state }) => {
-      const from = (r.due_date || (r.meta?.last_paid as string) || '') as string
-      const days = from ? Math.floor((Date.parse(today) - Date.parse(from)) / 86400000) : null
-      return { r, job, state, from, days }
-    })
+    .map(x => ({ ...x, ...owedDays(x.r) }))
     .sort((a, b) => (b.days ?? -1) - (a.days ?? -1))
   const BUCKETS = [
     { label: 'Up to 30 days', test: (d: number | null) => d !== null && d <= 30 },
@@ -82,10 +78,6 @@ export default async function Dashboard() {
   const link = (tab: Parameters<typeof can>[1], href: string) => (can(user, tab) ? href : undefined)
   const first = user.display_name.split(' ')[0]
 
-  const startNote = ({ r, job }: Owed) =>
-    job ? `Timeline: ${job.meta?.end < job.meta?.start ? 'no dates set (0 days)' : `${job.meta?.stage || 'no status'}, starts ${job.meta?.start}`}`
-      : r.due_date ? `Has finish date ${r.due_date} but is not on the timeline` : 'Not on the timeline'
-
   return (
     <>
       {/* Row 1 — welcome + statistics */}
@@ -95,7 +87,7 @@ export default async function Dashboard() {
           <p className="sub">Sales this month ({monthName})</p>
           <p className="big">{rm(salesTotal)}</p>
           <p className="sub" style={{ marginTop: -6 }}>{sales.length} deal{sales.length === 1 ? '' : 's'} with deposit in</p>
-          {link('cash-in', '/cash-in') ? <Link className="btn" href="/cash-in">View cash in</Link> : null}
+          {link('sales', '/sales') ? <Link className="btn" href="/sales">View sales</Link> : null}
           <svg className="welcome-art" viewBox="0 0 120 130" aria-hidden="true">
             <path d="M38 0h18l10 40H48Z" fill="#45D9DD" /><path d="M82 0H64L54 40h18Z" fill="#0E9AA0" />
             <circle cx="60" cy="80" r="34" fill="#FFA904" /><circle cx="60" cy="80" r="25" fill="#FFC24D" />
@@ -109,7 +101,7 @@ export default async function Dashboard() {
             <StatItem icon="cashin" tone="teal" value={rm(salesTotal)} label={`Sales in ${monthName}`} href="#sales" />
             <StatItem icon="clock" tone="red" value={rm(owed.pendingTotal)} label="Pending payment" href="#pending" />
             <StatItem icon="clock" tone="orange" value={rm(owed.notStartedTotal)} label="Yet to start" href="#yet-to-start" />
-            <StatItem icon="leads" tone="green" value={String(visits.length)} label="Site visits ahead" href={link('leads', '/leads')} />
+            <StatItem icon="leads" tone="green" value={String(visits.length)} label="Site visits ahead" href="#visits" />
             <StatItem icon="tasks" tone="blue" value={String(ongoing.length)} label="Ongoing jobs" href={link('tasks', '/tasks')} />
           </div>
         </div>
@@ -139,7 +131,7 @@ export default async function Dashboard() {
             )}
           </div>
           <div className="card">
-            <div className="card-h"><h2>Customers</h2>{link('customers', '/customers') ? <Link href="/customers" className="sub">Open</Link> : null}</div>
+            <div className="card-h"><h2>Customers</h2></div>
             <p className="v">{custRows.length} active</p>
             <p className="l">{custOwe} still owe money</p>
             <p className="l">{custJob} with a job on the timeline</p>
@@ -250,17 +242,16 @@ export default async function Dashboard() {
           )}
         </div>
 
-        <div className="card c4">
+        <div className="card c4" id="visits">
           <div className="card-h"><h2>Site visits</h2><span className="sub">From Google Calendar</span></div>
           {visits.length === 0 ? (
             <p className="l">No site visits found. Only events with “site visit” in the title or notes on a linked calendar show here.</p>
-          ) : visits.slice(0, 8).map(v => (
+          ) : visits.map(v => (
             <div key={v.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
               <span className="rt-title">{v.title}</span><br />
               <span className="rt-sub">{v.due_date}{v.meta?.time ? ` · ${v.meta.time}` : ''}{v.meta?.location ? ` · ${String(v.meta.location).slice(0, 40)}` : ''}</span>
             </div>
           ))}
-          {visits.length > 8 && link('leads', '/leads') ? <Link href="/leads" className="linkbtn">See all {visits.length}</Link> : null}
         </div>
       </div>
 
@@ -277,7 +268,7 @@ export default async function Dashboard() {
                   <tr key={x.r.id}>
                     <td data-label="Customer / invoice"><span className="rt-title">{(x.r.meta?.customer as string) || x.r.title}</span><br /><span className="rt-sub">{(x.r.meta?.inv_no as string) || ''}{x.r.meta?.site ? ` · ${String(x.r.meta.site).slice(0, 40)}` : ''}</span></td>
                     <td data-label="Invoice status">{(x.r.meta?.invoice_status as string) || x.r.status}</td>
-                    <td data-label="Why it is here" style={!x.job && x.r.due_date ? { color: 'var(--rust)' } : undefined}>{startNote(x)}</td>
+                    <td data-label="Why it is here" style={!x.job && x.r.due_date ? { color: 'var(--rust)' } : undefined}>{whyNotStarted(x)}</td>
                     <td data-label="Amount">{rm(x.r.amount)}</td>
                   </tr>
                 ))}
