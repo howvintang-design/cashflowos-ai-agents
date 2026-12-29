@@ -66,7 +66,7 @@ export default async function Tasks() {
         <Stat label="Overdue" value={overdue} yes={overdue > 0} />
       </div>
 
-      <PoTable list={upcomingPOs(all, mytToday())} />
+      <PoTable list={upcomingPOs(all, mytToday())} canEdit={canEdit} />
 
       {rows.length === 0 ? (
         <Empty label="tasks" />

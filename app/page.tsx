@@ -203,7 +203,7 @@ export default async function Dashboard() {
         </div>
       ) : null}
 
-      {seesJobs ? <PoTable list={pos} /> : null}
+      {seesJobs ? <PoTable list={pos} canEdit={can(user, 'tasks', 'edit')} /> : null}
 
       {/* Row 3 — pending payments (aged) + site visits */}
       <div className="dgrid">
