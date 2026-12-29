@@ -2,7 +2,7 @@ import 'server-only'
 import { supabase } from './supabase'
 import { readRanges, readCalendar, sheetsConfigured } from './google-sheets'
 import { runQuoteAgent } from './quote-agent'
-import { mapMasterList, mapTimeline, mapEquipmentOwned, mapInventory, mapCalendar, deriveCustomers, type SyncRow } from './sheet-map'
+import { mapMasterList, mapTimeline, mapEquipmentOwned, mapInventory, mapStockItems, mapCalendar, deriveCustomers, type SyncRow } from './sheet-map'
 import { logRun } from './runs'
 
 // Google Sheets are the master. Each morning (and on "Sync now") we read them and
@@ -49,8 +49,11 @@ const GROUPS: { name: string; sources: string[]; load: () => Promise<SyncRow[]> 
     name: 'Inventory',
     sources: ['sheet:stock', 'sheet:transactions'],
     load: async () => {
-      const r = await readRanges(SHEETS.inventory, ['ITEMS!A:F', 'LOCATIONS!A:C', 'STOCK!A:F', 'TRANSACTIONS!A:Z'])
-      return mapInventory({ items: r['ITEMS!A:F'], locations: r['LOCATIONS!A:C'], stock: r['STOCK!A:F'], transactions: r['TRANSACTIONS!A:Z'] })
+      const r = await readRanges(SHEETS.inventory, ['ITEMS!A:F', 'LOCATIONS!A:C', 'STOCK!A:F', 'TRANSACTIONS!A:Z', 'STAFF!A:C'])
+      return [
+        ...mapInventory({ items: r['ITEMS!A:F'], locations: r['LOCATIONS!A:C'], stock: r['STOCK!A:F'], transactions: r['TRANSACTIONS!A:Z'] }),
+        ...mapStockItems(r['ITEMS!A:F'], r['STAFF!A:C']),
+      ]
     },
   },
   {

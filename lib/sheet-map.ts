@@ -360,6 +360,21 @@ function fromRemark(remark: string): string | null {
   return m ? m[1].replace(/\bsite\b/i, '').trim() : null
 }
 
+// The names people can pick in the app's Move in / Move out form (ITEMS + STAFF tabs), as one row.
+export function mapStockItems(items: Grid, staff: Grid): SyncRow[] {
+  const col = (grid: Grid, name: string, keep: (row: Grid[number], h: NonNullable<ReturnType<typeof headerOf>>) => boolean) => {
+    const h = headerOf(grid, name)
+    if (!h) return []
+    return [...new Set(grid.slice(h.start).filter(r => keep(r, h)).map(r => txt(at(r, h.col(name)))).filter(Boolean))]
+  }
+  const list = col(items, 'ItemName', (r, h) => !/tool/i.test(txt(at(r, h.col('Category')))))
+  if (!list.length) return []
+  return [{
+    category: 'stock_items', title: 'Materials list', status: 'ok', amount: 0, due_date: null, notes: null, company: 'homicare', created_at: null,
+    meta: { sync_key: 'stock:items', source: 'sheet:stock', items: list, staff: col(staff, 'StaffName', (r, h) => !/inactive/i.test(txt(at(r, h.col('Status'))))) },
+  }]
+}
+
 export function mapInventory(g: { items: Grid; locations: Grid; stock: Grid; transactions: Grid }): SyncRow[] {
   const out: SyncRow[] = []
   const lookup = (grid: Grid, idName: string, labelName: string) => {

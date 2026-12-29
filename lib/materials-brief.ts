@@ -1,6 +1,7 @@
 import type { Rec } from './records'
 import { planMachines, shortText } from './equipment'
 import { upcomingPOs, poText } from './po'
+import { stockNow } from './materials'
 
 // The 8am materials brief text (Telegram HTML). Pure: rows in, message out.
 const LOW_FULL_CANS = 1 // "running low" = this many full cans or fewer at the store
@@ -12,7 +13,8 @@ export const mytDate = (offsetDays = 0) =>
 export function buildMaterialsBrief(rows: Rec[], today = mytDate(0), syncNote = ''): string {
   const yesterday = new Date(Date.parse(today + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
   const moves = rows.filter(r => r.category === 'material_move')
-  const stock = rows.filter(r => r.category === 'stock')
+  // Sheet stock + moves entered in the app, in the shape used below.
+  const stock = stockNow(rows).map(s => ({ title: s.name, meta: s }))
 
   const yMoves = moves.filter(r => r.due_date === yesterday)
   let movesBlock: string
