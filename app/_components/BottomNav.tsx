@@ -18,6 +18,7 @@ const PRIMARY = [
 // Everything not on the bottom bar lives in the More sheet.
 const MORE: MoreTab[] = [
   { href: '/machineries', label: 'Machineries', ico: '🛠️' },
+  { href: '/material', label: 'Material', ico: '🪣' },
   { href: '/content', label: 'Content', ico: '📣' },
   { href: '/employees', label: 'AI Employees', ico: '🤖' },
   { href: '/vault', label: 'Vault', ico: '🗄️' },

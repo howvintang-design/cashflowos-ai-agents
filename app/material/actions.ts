@@ -1,6 +1,6 @@
 'use server'
 
-// 🔒 Materials in / out of the store. Needs EDIT on the Tasks tab; re-checked here on
+// 🔒 Materials in / out of the store. Needs EDIT on the Material tab; re-checked here on
 // every save. Rules (what counts as enough stock) live in lib/materials.ts.
 import { revalidatePath } from 'next/cache'
 import { supabase } from '@/lib/supabase'
@@ -16,7 +16,7 @@ export type MoveResult = { ok: boolean; error?: string }
 async function editor() {
   const u = await getCurrentUser()
   if (!u || u.must_change_password) return { error: 'Please log in again.' }
-  if (!can(u, 'tasks', 'edit') || !(companiesOf(u) as string[]).includes('homicare')) return { error: 'You need Edit access to Tasks for this.' }
+  if (!can(u, 'material', 'edit') || !(companiesOf(u) as string[]).includes('homicare')) return { error: 'You need Edit access to Material for this.' }
   return { u }
 }
 const text = (v: unknown, max: number) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max)

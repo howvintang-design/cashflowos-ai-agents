@@ -1,7 +1,7 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { saveMoveAction, removeMoveAction } from '@/app/materials/actions'
+import { saveMoveAction, removeMoveAction } from '@/app/material/actions'
 
 type Stock = { name: string; full: number; half: number; partial: number }
 type Line = { item: string; other: boolean; full: string; half: string; partial: string }

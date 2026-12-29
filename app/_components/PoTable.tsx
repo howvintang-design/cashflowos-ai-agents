@@ -16,25 +16,21 @@ export default function PoTable({ list, canEdit }: { list: PoRow[]; canEdit: boo
       </p>
       {list.length === 0 ? <p className="l">No upcoming project on the timeline.</p> : (
         <table className="tbl" style={{ boxShadow: 'none' }}>
-          <thead><tr><th>Project</th><th>Starts</th><th>Make PO by</th><th>PO</th>{canEdit ? <th></th> : null}</tr></thead>
+          <thead><tr><th>Project</th><th>Starts</th><th>Make PO by</th><th>PO</th></tr></thead>
           <tbody>
             {list.map(p => (
               <tr key={p.r.id}>
                 <td data-label="Project">{p.r.title}<br /><span className="rt-sub">{String(p.r.meta?.owner || 'no team')}</span></td>
                 <td data-label="Starts" style={{ whiteSpace: 'nowrap' }}>{dayText(p.start)}<br /><span className="rt-sub">{inDays(p.days)}</span></td>
                 <td data-label="Make PO by" style={{ whiteSpace: 'nowrap' }}>{p.state === 'make now' || p.state === 'later' ? dayText(p.makeBy) : '—'}</td>
-                <td data-label="PO">
-                  {p.state === 'made' ? <><span className="pill paid">✓ PO made</span><br /><span className="rt-sub">{p.po}{p.note ? ` · ${p.note}` : ''}</span></>
+                <td data-label="PO"><div className="po-cell">
+                  {p.state === 'made' ? <><span className="pill paid">✓ PO made</span><span className="rt-sub">{p.po}{p.note ? ` · ${p.note}` : ''}</span></>
                     : p.state === 'not needed' ? <span className="pill">Not needed</span>
                     : p.state === 'make now' ? <span className="pill overdue">⚠ No PO, make now</span>
                     : <span className="pill pending">No PO yet</span>}
-                </td>
-                {canEdit ? (
-                  <td data-label="">
-                    {p.state === 'make now' || p.state === 'later' || (p.state === 'not needed' && p.skipped)
-                      ? <PoButton id={p.r.id} project={p.r.title} skipped={p.skipped} /> : null}
-                  </td>
-                ) : null}
+                  {canEdit && (p.state === 'make now' || p.state === 'later' || (p.state === 'not needed' && p.skipped))
+                    ? <PoButton id={p.r.id} project={p.r.title} skipped={p.skipped} /> : null}
+                </div></td>
               </tr>
             ))}
           </tbody>

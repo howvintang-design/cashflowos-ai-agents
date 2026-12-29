@@ -526,3 +526,8 @@ body { font-size: 15px; }
 .mv-qty { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mv-line .linkbtn { margin-top: 8px; }
+
+/* ---- PO table: status + button ---- */
+.po-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.po-cell .pill { white-space: nowrap; }
+@media (max-width: 768px) { .po-cell { justify-content: flex-end; } }

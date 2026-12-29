@@ -1,4 +1,4 @@
-// Materials, in one place (Tasks tab, the move form, 8am brief). Pure functions, no network.
+// Materials, in one place (Material tab, the move form, 8am brief). Pure functions, no network.
 //
 //  Stock now = the STOCK tab of the HOMICARE INVENTORY SYSTEM sheet
 //              + every "move in" − every "move out" entered in the app.
