@@ -1,5 +1,6 @@
 import type { Rec } from './records'
 import { planMachines, shortText } from './equipment'
+import { upcomingPOs, poText } from './po'
 
 // The 8am materials brief text (Telegram HTML). Pure: rows in, message out.
 const LOW_FULL_CANS = 1 // "running low" = this many full cans or fewer at the store
@@ -45,7 +46,14 @@ export function buildMaterialsBrief(rows: Rec[], today = mytDate(0), syncNote = 
     ? `🚨 <b>Not enough machines</b>\n${short.slice(0, 8).map(s => `• ${esc(shortText(s))}\n  At: ${esc(s.where.join(', '))}`).join('\n')}${short.length > 8 ? `\n…and ${short.length - 8} more, see Machineries` : ''}\n\n`
     : ''
 
+  // Every morning from 7 days before the start, until a PO number is in the sheet.
+  const noPo = upcomingPOs(rows, today).filter(p => p.state === 'make now')
+  const poBlock = noPo.length
+    ? `📝 <b>Make PO (${noPo.length})</b>\n${noPo.slice(0, 10).map(p => `• ${esc(poText(p))}`).join('\n')}${noPo.length > 10 ? `\n…and ${noPo.length - 10} more, see Dashboard` : ''}\n<i>Then fill in "PO no." on the timeline sheet.</i>\n\n`
+    : ''
+
   return (
+    poBlock +
     machineBlock +
     `🪣 <b>HOMICARE materials — ${today}</b>\n\n` +
     `<b>Moves yesterday (${yesterday})</b>\n${movesBlock}\n\n` +

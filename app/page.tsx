@@ -5,6 +5,8 @@ import { getVisibleRecords, requireTab } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import Icon from '@/app/_components/Icon'
 import { planMachines, shortText, equipText } from '@/lib/equipment'
+import PoTable from '@/app/_components/PoTable'
+import { upcomingPOs, poText } from '@/lib/po'
 import { salesIn, splitOwed, ongoingJobs, mytToday, owedDays, whyNotStarted } from '@/lib/deals'
 
 export const dynamic = 'force-dynamic'
@@ -74,6 +76,9 @@ export default async function Dashboard() {
   const seesJobs = can(user, 'tasks')
   const shortages = can(user, 'machineries') ? planMachines(rows, today).shortages : []
 
+  const pos = seesJobs ? upcomingPOs(rows, today) : []
+  const poNow = pos.filter(p => p.state === 'make now')
+
   const link = (tab: Parameters<typeof can>[1], href: string) => (can(user, tab) ? href : undefined)
   const first = user.display_name.split(' ')[0]
 
@@ -84,6 +89,13 @@ export default async function Dashboard() {
           <b>⚠ Not enough machines</b>
           <ul>{shortages.map((s, i) => <li key={i}>{shortText(s)}</li>)}</ul>
         </Link>
+      ) : null}
+
+      {poNow.length ? (
+        <a href="#po" className="mt-alert" role="alert">
+          <b>⚠ Make PO for {poNow.length} project{poNow.length === 1 ? '' : 's'}</b>
+          <ul>{poNow.map(p => <li key={p.r.id}>{poText(p)}</li>)}</ul>
+        </a>
       ) : null}
 
       {/* Row 1 — welcome + statistics */}
@@ -190,6 +202,8 @@ export default async function Dashboard() {
         </div>
         </div>
       ) : null}
+
+      {seesJobs ? <PoTable list={pos} /> : null}
 
       {/* Row 3 — pending payments (aged) + site visits */}
       <div className="dgrid">

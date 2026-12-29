@@ -11,6 +11,9 @@ import { companyLabel } from '@/lib/permissions'
 import { lastSync } from '@/lib/sheet-sync'
 import Stat from '@/app/_components/Stat'
 import { equipText, addDays } from '@/lib/equipment'
+import { mytToday } from '@/lib/deals'
+import PoTable from '@/app/_components/PoTable'
+import { upcomingPOs } from '@/lib/po'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,6 +60,8 @@ export default async function Tasks() {
         <Stat label="Overdue" value={overdue} yes={overdue > 0} />
         <Stat label="Done" value={done.length} />
       </div>
+
+      <PoTable list={upcomingPOs(all, mytToday())} />
 
       {rows.length === 0 ? (
         <Empty label="tasks" />
