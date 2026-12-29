@@ -28,8 +28,7 @@ export default async function Tasks() {
 
   const tasks = all.filter(r => r.category === 'task')
   const open = tasks.filter(r => !isDone(r)).sort((a, b) => (startOf(a) < startOf(b) ? -1 : 1))
-  const done = tasks.filter(isDone).sort((a, b) => ((b.due_date ?? '') < (a.due_date ?? '') ? -1 : 1))
-  const rows = [...open, ...done]
+  const rows = open // completed jobs are not shown here
 
   const isOverdue = (r: Rec) => !!r.due_date && r.due_date < today && !isDone(r)
   const overdue = tasks.filter(isOverdue).length
@@ -58,7 +57,6 @@ export default async function Tasks() {
         <Stat label="Open" value={open.length} />
         <Stat label="Starting in 7 days" value={upcoming} />
         <Stat label="Overdue" value={overdue} yes={overdue > 0} />
-        <Stat label="Done" value={done.length} />
       </div>
 
       <PoTable list={upcomingPOs(all, mytToday())} />
