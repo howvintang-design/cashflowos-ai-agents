@@ -36,7 +36,7 @@ export default async function Payment() {
       </div>
 
       <h2 className="ph" style={{ fontSize: 20 }}>Pending payment</h2>
-      <p className="cap">Job is ongoing or completed on the Daily Project Timeline.</p>
+      <p className="cap">Job is ongoing or completed on the Daily Project Timeline, or was done before we used it.</p>
       {pending.length === 0 ? <div className="empty">Nothing pending. 🎉</div> : (
         <table className="tbl">
           <thead><tr><th>Customer / invoice</th><th>Job</th><th>Since</th><th>Days</th><th>Amount</th></tr></thead>
@@ -44,7 +44,7 @@ export default async function Payment() {
             {pending.map(x => (
               <tr key={x.r.id}>
                 <td data-label="Customer / invoice"><Customer r={x.r} /> {edit(x)}</td>
-                <td data-label="Job"><span className={`pill ${x.state === 'ongoing' ? 'open' : 'done'}`}>{x.state}</span><br /><span className="rt-sub">{x.job?.title}</span></td>
+                <td data-label="Job"><span className={`pill ${x.state === 'ongoing' ? 'open' : 'done'}`}>{x.state}</span><br /><span className="rt-sub">{x.job?.title ?? 'Before the timeline'}</span></td>
                 <td data-label="Since">{x.from || '—'}</td>
                 <td data-label="Days" style={x.days !== null && x.days > 60 ? { color: 'var(--rust)', fontWeight: 600 } : undefined}>{x.days ?? '—'}</td>
                 <td data-label="Amount" style={{ whiteSpace: 'nowrap' }}>{rm(x.r.amount)}</td>

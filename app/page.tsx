@@ -208,7 +208,7 @@ export default async function Dashboard() {
       <div className="dgrid">
         <div className="card c8" id="pending">
           <div className="card-h"><h2>Pending payment</h2><span className="sub">{pending.length} invoices · {rm(owed.pendingTotal)}</span></div>
-          <p className="rt-sub" style={{ margin: '0 0 10px' }}>Only jobs marked Ongoing or Completed on the timeline.</p>
+          <p className="rt-sub" style={{ margin: '0 0 10px' }}>Only jobs marked Ongoing or Completed on the timeline, or done before we used it.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 10, marginBottom: 14 }}>
             {BUCKETS.map((b, i) => (
               <div key={b.label} style={{ background: 'var(--paper)', borderRadius: 8, padding: '10px 12px', boxShadow: i === 3 && b.n ? 'inset 3px 0 0 var(--rust)' : undefined }}>
@@ -230,7 +230,7 @@ export default async function Dashboard() {
                       <span className="rt-title">{(r.meta?.customer as string) || r.title}</span><br />
                       <span className="rt-sub">{(r.meta?.inv_no as string) || ''}{r.meta?.site ? ` · ${String(r.meta.site).slice(0, 40)}` : ''}</span>
                     </td>
-                    <td data-label="Job"><span className={`pill ${state === 'ongoing' ? 'open' : 'done'}`}>{state}</span><br /><span className="rt-sub">{job?.title}</span></td>
+                    <td data-label="Job"><span className={`pill ${state === 'ongoing' ? 'open' : 'done'}`}>{state}</span><br /><span className="rt-sub">{job?.title ?? 'Before the timeline'}</span></td>
                     <td data-label="Since">{from || '—'}</td>
                     <td data-label="Days" style={days !== null && days > 60 ? { color: 'var(--rust)', fontWeight: 600 } : undefined}>{days ?? '—'}</td>
                     <td data-label="Amount">{rm(r.amount)}</td>

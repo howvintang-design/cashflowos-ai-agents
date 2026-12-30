@@ -5,6 +5,7 @@
 //                        payment) landed in the month. Balance paid later doesn't move it.
 //  • Pending payment   = unpaid balance of deals whose job is Ongoing or Completed on
 //                        the Daily_Project_Timeline sheet.
+//                        Plus BEFORE_TIMELINE: jobs done before that sheet was in use.
 //  • Yet to start      = unpaid balance of every other deal (not on the timeline, or not
 //                        marked Ongoing / Completed there).
 //  • Pending + Yet to start always equals everything unpaid.
@@ -105,6 +106,10 @@ function sameDeal(job: Rec, inv: Invoice, nameIsUnique: (w: string) => boolean):
   return house && !!inv.finish && inv.finish === job.meta?.end
 }
 
+// Finished jobs from before the Daily_Project_Timeline was in use, so they will never be
+// on it (owner's decision, 2026-12-31). Counted as completed.
+const BEFORE_TIMELINE = new Set(['INV26148', 'INV26155'])
+
 export type Owed = { r: Rec; job: Rec | null; state: JobState | null }
 
 export function splitOwed(rows: Rec[]): { pending: Owed[]; notStarted: Owed[]; pendingTotal: number; notStartedTotal: number } {
@@ -130,7 +135,7 @@ export function splitOwed(rows: Rec[]): { pending: Owed[]; notStarted: Owed[]; p
     const mine = jobs.filter(j => sameDeal(j, inv, unique))
     // Several rows for one deal (main job, resume, touch up): started once = started.
     const job = mine.find(j => jobState(j) === 'ongoing') ?? mine.find(j => jobState(j) === 'completed') ?? mine[0] ?? null
-    const state = job ? jobState(job) : null
+    const state = job ? jobState(job) : BEFORE_TIMELINE.has(inv.inv) ? 'completed' : null
     ;(state === 'ongoing' || state === 'completed' ? pending : notStarted).push({ r, job, state })
   }
   const total = (xs: Owed[]) => Math.round(xs.reduce((s, x) => s + Number(x.r.amount || 0), 0) * 100) / 100
