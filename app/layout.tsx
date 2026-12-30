@@ -11,6 +11,10 @@ import { can, companiesOf, COMPANIES, TAB_LIST } from '@/lib/permissions'
 import { supabase } from '@/lib/supabase'
 import { logoutAction } from './actions'
 import Icon from './_components/Icon'
+import Sky from './_components/Sky'
+import SkySwitch from './_components/SkySwitch'
+import { cookies } from 'next/headers'
+import { asSky, mytHour, skyAt, SKY_COOKIE } from '@/lib/sky'
 
 
 export const metadata: Metadata = {
@@ -22,7 +26,7 @@ export const metadata: Metadata = {
 
 // theme-color drives the phone status-bar tint when installed to the home screen.
 export const viewport: Viewport = {
-  themeColor: '#FAF7F2',
+  themeColor: '#BFE6F2',
   width: 'device-width',
   initialScale: 1,
 }
@@ -34,12 +38,14 @@ async function signupCount(): Promise<number> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser()
+  // Sky for the time of day in Malaysia, unless this person picked one.
+  const sky = asSky((await cookies()).get(SKY_COOKIE)?.value) ?? skyAt(mytHour())
 
   // Not logged in (the login page): no sidebar, no bottom bar.
   if (!user) {
     return (
-      <html lang="en">
-        <body>{children}</body>
+      <html lang="en" data-sky={sky} suppressHydrationWarning>
+        <body><Sky />{children}</body>
       </html>
     )
   }
@@ -53,8 +59,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const myCompanies = COMPANIES.filter(c => (companiesOf(user) as string[]).includes(c.key))
 
   return (
-    <html lang="en">
+    <html lang="en" data-sky={sky} suppressHydrationWarning>
       <body>
+        <Sky />
         <div className="app">
           {/* Desktop sidebar — hidden on phones (BottomNav takes over ≤768px). */}
           <aside className="side">
@@ -66,6 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <img src="/brand/homicare-logo.png" alt="HOMICARE" className="topbar-logo" />
               <span className="topbar-co">{myCompanies[0]?.label ?? ''}</span>
               <div className="topbar-right">
+                <SkySwitch className="desk" />
                 {can(user, 'approvals') ? (
                   <Link href="/approvals" className="topbar-ico" aria-label={`Approvals${pending ? `, ${pending} waiting` : ''}`}>
                     <Icon name="approvals" size={21} />

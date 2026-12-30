@@ -11,6 +11,7 @@ import Icon, { TAB_ICON } from './Icon'
 export const NAV_GROUPS: { label: string; tabs: { href: string; label: string }[] }[] = [
   { label: 'Overview', tabs: [
     { href: '/', label: 'Dashboard' },
+    { href: '/calendar', label: 'Calendar' },
     { href: '/payment', label: 'Payment' },
   ] },
   { label: 'Work', tabs: [

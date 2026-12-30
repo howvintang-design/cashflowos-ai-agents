@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Icon, { TAB_ICON } from './Icon'
+import SkySwitch from './SkySwitch'
 
 // The slide-up "More" sheet for phones. Holds the tabs that don't fit on the
 // bottom bar, so every one of the 10 sections stays reachable on a phone.
@@ -43,6 +44,8 @@ export default function MoreSheet({
             </Link>
           ))}
         </div>
+        <p className="ms-title" style={{ marginTop: 16 }}>Background</p>
+        <SkySwitch className="wide" />
         <button type="button" className="ms-close" onClick={onClose}>Close</button>
       </div>
     </div>

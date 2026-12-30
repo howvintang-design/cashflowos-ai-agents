@@ -5,6 +5,7 @@ export type Level = 'none' | 'view' | 'edit'
 
 export const TAB_LIST = [
   { key: 'dashboard', href: '/', label: 'Dashboard' },
+  { key: 'calendar', href: '/calendar', label: 'Calendar' },
   { key: 'payment', href: '/payment', label: 'Payment' },
   { key: 'content', href: '/content', label: 'Content' },
   { key: 'tasks', href: '/tasks', label: 'Tasks' },

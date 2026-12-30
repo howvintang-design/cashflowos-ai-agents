@@ -5,6 +5,8 @@ import { getVisibleRecords, requireTab } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import Icon from '@/app/_components/Icon'
 import { planMachines, shortText, equipText } from '@/lib/equipment'
+import Balloon from '@/app/_components/Balloon'
+import { greeting, mytHour } from '@/lib/sky'
 import PoTable from '@/app/_components/PoTable'
 import { upcomingPOs, poText } from '@/lib/po'
 import { salesIn, splitOwed, ongoingJobs, mytToday, owedDays, whyNotStarted } from '@/lib/deals'
@@ -101,16 +103,12 @@ export default async function Dashboard() {
       {/* Row 1 — welcome + statistics */}
       <div className="dgrid">
         <div className="card welcome c5">
-          <h2>Welcome back, {first} 👋</h2>
+          <h2>{greeting(mytHour())}, {first} 👋</h2>
           <p className="sub">Sales this month ({monthName})</p>
           <p className="big">{rm(salesTotal)}</p>
           <p className="sub" style={{ marginTop: -6 }}>{sales.length} deal{sales.length === 1 ? '' : 's'} with deposit in</p>
           {link('payment', '/payment') ? <Link className="btn" href="/payment">View payment</Link> : null}
-          <svg className="welcome-art" viewBox="0 0 120 130" aria-hidden="true">
-            <path d="M38 0h18l10 40H48Z" fill="#45D9DD" /><path d="M82 0H64L54 40h18Z" fill="#0E9AA0" />
-            <circle cx="60" cy="80" r="34" fill="#FFA904" /><circle cx="60" cy="80" r="25" fill="#FFC24D" />
-            <path d="m60 64 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#fff" />
-          </svg>
+          <div className="welcome-art"><Balloon /></div>
         </div>
 
         <div className="card c7">
