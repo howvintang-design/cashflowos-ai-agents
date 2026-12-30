@@ -5,7 +5,6 @@ import { getVisibleRecords, requireTab } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import Icon from '@/app/_components/Icon'
 import { planMachines, shortText, equipText } from '@/lib/equipment'
-import Balloon from '@/app/_components/Balloon'
 import { greeting, mytHour } from '@/lib/sky'
 import PoTable from '@/app/_components/PoTable'
 import { upcomingPOs, poText } from '@/lib/po'
@@ -86,6 +85,17 @@ export default async function Dashboard() {
 
   return (
     <>
+      {/* Top: open space so the mini world shows, with the greeting + sales */}
+      <section className="hero">
+        <h2>{greeting(mytHour())}, {first} 👋</h2>
+        <div className="card">
+          <p className="sub">Sales this month ({monthName})</p>
+          <p className="big">{rm(salesTotal)}</p>
+          <p className="sub">{sales.length} deal{sales.length === 1 ? '' : 's'} with deposit in</p>
+          {link('payment', '/payment') ? <Link className="btn" href="/payment">View payment</Link> : null}
+        </div>
+      </section>
+
       {shortages.length ? (
         <Link href="/machineries" className="mt-alert" role="alert">
           <b>⚠ Not enough machines</b>
@@ -100,18 +110,9 @@ export default async function Dashboard() {
         </a>
       ) : null}
 
-      {/* Row 1 — welcome + statistics */}
+      {/* Row 1 — statistics */}
       <div className="dgrid">
-        <div className="card welcome c5">
-          <h2>{greeting(mytHour())}, {first} 👋</h2>
-          <p className="sub">Sales this month ({monthName})</p>
-          <p className="big">{rm(salesTotal)}</p>
-          <p className="sub" style={{ marginTop: -6 }}>{sales.length} deal{sales.length === 1 ? '' : 's'} with deposit in</p>
-          {link('payment', '/payment') ? <Link className="btn" href="/payment">View payment</Link> : null}
-          <div className="welcome-art"><Balloon /></div>
-        </div>
-
-        <div className="card c7">
+        <div className="card c12">
           <div className="card-h"><h2>Statistics</h2><span className="sub">Homicare · {monthName}</span></div>
           <div className="stats4">
             <StatItem icon="cashin" tone="teal" value={rm(salesTotal)} label={`Sales in ${monthName}`} href="#sales" />

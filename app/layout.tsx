@@ -11,7 +11,7 @@ import { can, companiesOf, COMPANIES, TAB_LIST } from '@/lib/permissions'
 import { supabase } from '@/lib/supabase'
 import { logoutAction } from './actions'
 import Icon from './_components/Icon'
-import Sky from './_components/Sky'
+import Backdrop from './_components/Backdrop'
 import SkySwitch from './_components/SkySwitch'
 import { cookies } from 'next/headers'
 import { asSky, mytHour, skyAt, SKY_COOKIE } from '@/lib/sky'
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 // theme-color drives the phone status-bar tint when installed to the home screen.
 export const viewport: Viewport = {
-  themeColor: '#BFE6F2',
+  themeColor: '#1B1C20',
   width: 'device-width',
   initialScale: 1,
 }
@@ -38,14 +38,14 @@ async function signupCount(): Promise<number> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser()
-  // Sky for the time of day in Malaysia, unless this person picked one.
+  // Light for the time of day in Malaysia, unless this person picked one.
   const sky = asSky((await cookies()).get(SKY_COOKIE)?.value) ?? skyAt(mytHour())
 
   // Not logged in (the login page): no sidebar, no bottom bar.
   if (!user) {
     return (
       <html lang="en" data-sky={sky} suppressHydrationWarning>
-        <body><Sky />{children}</body>
+        <body><Backdrop />{children}</body>
       </html>
     )
   }
@@ -61,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" data-sky={sky} suppressHydrationWarning>
       <body>
-        <Sky />
+        <Backdrop />
         <div className="app">
           {/* Desktop sidebar — hidden on phones (BottomNav takes over ≤768px). */}
           <aside className="side">

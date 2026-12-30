@@ -1,4 +1,4 @@
-// The animated sky behind every page. It follows Malaysia time unless the person
+// The light in the 3D world behind every page. It follows Malaysia time unless the person
 // picked one (cookie "sky"). Plain functions: used on the server and in the browser.
 export const SKIES = ['dawn', 'day', 'dusk', 'night'] as const
 export type Sky = (typeof SKIES)[number]
